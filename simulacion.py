@@ -44,9 +44,11 @@ FREC_MIN = 1.2              # Frecuencia mínima del procesador (GHz)
 FREC_BASE = 2.4             # Frecuencia nominal/inicial (GHz)
 FREC_MAX = 3.6              # Frecuencia máxima en Turbo Boost (GHz)
 
-# Parámetros de la Planta (CPU)
+# Parámetros de la Planta (CPU): Modelo Dinámico de Primer Orden Gp(s) = K / (tau*s + 1)
 # Relación de solidaridad: A 2.4 GHz nominal procesa hasta 6000 req/s al 100% (2500 req/s por cada GHz)
 FACTOR_CAPACIDAD_GHZ = 2500.0  # Peticiones máximas procesables por GHz en 1 segundo
+TAU_PLANTA = 4.0               # Constante de inercia/tiempo de la planta (s)
+A_ZOH = float(np.exp(-TIEMPO_SCAN / TAU_PLANTA))  # Factor de discretización ZOH: a = e^(-T/tau)
 
 # Parámetros del Controlador PID
 KP = 0.45                   # Ganancia Proporcional
@@ -95,7 +97,7 @@ def transductor_cpu_a_voltaje(porcentaje_cpu: float) -> float:
 # =============================================================================
 # 3. EJECUCIÓN PRINCIPAL CON TABLERO DE CONTROL SEGUNDO A SEGUNDO
 # =============================================================================
-def ejecutar_simulacion(delay: float = 1.0, modo_capturas: bool = False):
+def ejecutar_simulacion(delay: float = 1.0, modo_capturas: bool = False, interactive_log: bool = True):
     tiempos = np.arange(TIEMPO_TOTAL)
     cpu_usage = np.zeros(TIEMPO_TOTAL)
     voltaje_medido = np.zeros(TIEMPO_TOTAL)
@@ -108,17 +110,20 @@ def ejecutar_simulacion(delay: float = 1.0, modo_capturas: bool = False):
     integral_error = 0.0
     error_previo = 0.0
     frecuencia_actual = FREC_BASE
+    uso_previo = SETPOINT_CPU_PCT
     
     logs_output = []
     
     separador = "=" * 88
     sub_separador = "-" * 88
     
-    print("\n" + separador)
-    print("   SISTEMA DE CONTROL DE LAZO CERRADO PARA CPU (DVFS) - UTN FRBA")
-    print(f"   Setpoint: {SETPOINT_CPU_PCT:.1f}% ({SETPOINT_VOLTS:.2f} V) | Banda Muerta: +/-{MARGEN_TOLERANCIA_PCT:.1f}% | Kp={KP} | Ki={KI} | Kd={KD}")
-    print(f"   Frecuencia: [{FREC_MIN} - {FREC_MAX}] GHz | Período de Scan: {TIEMPO_SCAN} seg | Retardo: {delay:.2f} seg/ciclo")
-    print(separador + "\n")
+    if interactive_log:
+        print("\n" + separador)
+        print("   SISTEMA DE CONTROL DE LAZO CERRADO PARA CPU (DVFS) - UTN FRBA")
+        print(f"   Setpoint: {SETPOINT_CPU_PCT:.1f}% ({SETPOINT_VOLTS:.2f} V) | Banda Muerta: +/-{MARGEN_TOLERANCIA_PCT:.1f}% | Kp={KP} | Ki={KI} | Kd={KD}")
+        print(f"   Frecuencia: [{FREC_MIN} - {FREC_MAX}] GHz | Período de Scan: {TIEMPO_SCAN} seg | Retardo: {delay:.2f} seg/ciclo")
+        print(f"   Dinámica de Planta: Inercia tau = {TAU_PLANTA:.1f} s | Factor ZOH a = {A_ZOH:.4f}")
+        print(separador + "\n")
     
     for t in range(TIEMPO_TOTAL):
         req_total, es_dos = calcular_carga_trafico(t)
@@ -127,7 +132,7 @@ def ejecutar_simulacion(delay: float = 1.0, modo_capturas: bool = False):
         peticiones[t] = req_total
         temperatura[t] = temp_actual
         
-        # 1. Planta
+        # 1. Planta (Modelo Dinámico de Primer Orden con ZOH)
         capacidad_maxima = frecuencia_actual * FACTOR_CAPACIDAD_GHZ
         throttling_activo = False
         
@@ -135,7 +140,10 @@ def ejecutar_simulacion(delay: float = 1.0, modo_capturas: bool = False):
             capacidad_maxima *= DEGRADACION_THROTTLING
             throttling_activo = True
             
-        uso_actual = min(100.0, (req_total / capacidad_maxima) * 100.0)
+        uso_estatico = min(100.0, (req_total / capacidad_maxima) * 100.0)
+        uso_actual = (A_ZOH * uso_previo) + ((1.0 - A_ZOH) * uso_estatico)
+        uso_previo = uso_actual
+        
         cpu_usage[t] = uso_actual
         voltaje_medido[t] = transductor_cpu_a_voltaje(uso_actual)
         
@@ -151,7 +159,7 @@ def ejecutar_simulacion(delay: float = 1.0, modo_capturas: bool = False):
             accion_p = 0.0
             accion_i = 0.0
             accion_d = 0.0
-            integral_error *= 0.98  # estabilización
+            integral_error *= 0.98  # estabilización suave
             salida_pid = 0.0
             estado = "NORMAL (DENTRO DE BANDA MUERTA)"
             razon_estado = "Error en +/-5%. Frecuencia fija para evitar Chattering y ahorrar energia."
@@ -190,33 +198,34 @@ def ejecutar_simulacion(delay: float = 1.0, modo_capturas: bool = False):
         nueva_capacidad = nueva_frec * FACTOR_CAPACIDAD_GHZ * (DEGRADACION_THROTTLING if throttling_activo else 1.0)
         
         # Avisos de eventos destacados
-        if t == 80:
-            print("\n" + "!" * 88)
-            print(" [ALERTA t=80s] INICIO DE ATAQUE DoS (+4500 req/s).")
-            print("   -> El termino derivativo Kd reacciona inmediatamente ante el salto brusco.")
-            print("!" * 88 + "\n")
-        elif t == 91:
-            print("\n" + "~" * 88)
-            print(" [INFO t=91s] FIN DEL ATAQUE DoS. Trafico vuelve a ~4500 req/s.")
-            print("   -> El lazo detecta error negativo y comienza el desescalado de frecuencia.")
-            print("~" * 88 + "\n")
-        elif t == 140:
-            print("\n" + "!" * 88)
-            print(" [ALERTA t=140s] DISPARO TERMICO: Temperatura sube a 95 C (Limite: 90 C).")
-            print("   -> Mecanismo PROCHOT# activado: Capacidad de computo reducida al 60%.")
-            print("!" * 88 + "\n")
-        elif t == 161:
-            print("\n" + "~" * 88)
-            print(" [INFO t=161s] TEMPERATURA NORMALIZADA EN 40 C. Se restituye capacidad nominal.")
-            print("~" * 88 + "\n")
-        elif t == 200:
-            print("\n" + "!" * 88)
-            print(" [ALERTA t=200s] SEGUNDO ATAQUE DoS (+4600 req/s).")
-            print("!" * 88 + "\n")
-        elif t == 211:
-            print("\n" + "~" * 88)
-            print(" [INFO t=211s] FIN DEL SEGUNDO ATAQUE DoS.")
-            print("~" * 88 + "\n")
+        if interactive_log:
+            if t == 80:
+                print("\n" + "!" * 88)
+                print(" [ALERTA t=80s] INICIO DE ATAQUE DoS (+4500 req/s).")
+                print("   -> El termino derivativo Kd reacciona inmediatamente ante el salto brusco.")
+                print("!" * 88 + "\n")
+            elif t == 91:
+                print("\n" + "~" * 88)
+                print(" [INFO t=91s] FIN DEL ATAQUE DoS. Trafico vuelve a ~4500 req/s.")
+                print("   -> El lazo detecta error negativo y comienza el desescalado de frecuencia.")
+                print("~" * 88 + "\n")
+            elif t == 140:
+                print("\n" + "!" * 88)
+                print(" [ALERTA t=140s] DISPARO TERMICO: Temperatura sube a 95 C (Limite: 90 C).")
+                print("   -> Mecanismo PROCHOT# activado: Capacidad de computo reducida al 60%.")
+                print("!" * 88 + "\n")
+            elif t == 161:
+                print("\n" + "~" * 88)
+                print(" [INFO t=161s] TEMPERATURA NORMALIZADA EN 40 C. Se restituye capacidad nominal.")
+                print("~" * 88 + "\n")
+            elif t == 200:
+                print("\n" + "!" * 88)
+                print(" [ALERTA t=200s] SEGUNDO ATAQUE DoS (+4600 req/s).")
+                print("!" * 88 + "\n")
+            elif t == 211:
+                print("\n" + "~" * 88)
+                print(" [INFO t=211s] FIN DEL SEGUNDO ATAQUE DoS.")
+                print("~" * 88 + "\n")
 
         # Bloque de Log estructurado
         tag_dos = " [ATAQUE DoS ACTIVO]" if es_dos else " [Trafico Normal]"
@@ -245,7 +254,8 @@ def ejecutar_simulacion(delay: float = 1.0, modo_capturas: bool = False):
             f"+{'-' * 86}+"
         )
         
-        print(bloque_log)
+        if interactive_log:
+            print(bloque_log)
         logs_output.append(bloque_log)
         
         # Pausas interactivas si está en modo capturas
@@ -290,6 +300,10 @@ def ejecutar_simulacion(delay: float = 1.0, modo_capturas: bool = False):
     with open("tablero_control.txt", "w", encoding="utf-8") as f:
         f.write("\n\n".join(logs_output))
         
+    if os.path.exists("informe"):
+        with open(os.path.join("informe", "tablero_control.txt"), "w", encoding="utf-8") as f:
+            f.write("\n\n".join(logs_output))
+        
     print("\n" + separador)
     print("   SIMULACION COMPLETADA EXITOSAMENTE")
     print(f"   * Error medio absoluto: {np.mean(np.abs(errores_pct)):.2f} %")
@@ -300,6 +314,17 @@ def ejecutar_simulacion(delay: float = 1.0, modo_capturas: bool = False):
     
     # Gráficos
     generar_graficos(tiempos, cpu_usage, peticiones, temperatura, frecuencia_cpu)
+
+    return {
+        "tiempos": tiempos,
+        "cpu_usage": cpu_usage,
+        "voltaje_medido": voltaje_medido,
+        "frecuencia_cpu": frecuencia_cpu,
+        "peticiones": peticiones,
+        "temperatura": temperatura,
+        "errores_pct": errores_pct,
+        "señal_control": señal_control
+    }
 
 
 def generar_graficos(tiempos, cpu_usage, peticiones, temperatura, frecuencia_cpu):
@@ -350,6 +375,8 @@ def generar_graficos(tiempos, cpu_usage, peticiones, temperatura, frecuencia_cpu
     
     plt.tight_layout()
     plt.savefig('simulacion_cpu.png', dpi=300)
+    if os.path.exists("informe"):
+        plt.savefig(os.path.join("informe", "simulacion_cpu.png"), dpi=300)
     print("\nGrafico de alta resolucion guardado en: 'simulacion_cpu.png'")
     try:
         plt.show(block=False)
@@ -361,8 +388,10 @@ def generar_graficos(tiempos, cpu_usage, peticiones, temperatura, frecuencia_cpu
 
 if __name__ == "__main__":
     modo_capturas = "--capturas" in sys.argv
-    if "--instant" in sys.argv:
+    if "--instant" in sys.argv or "--fast" in sys.argv:
         velocidad = 0.0
+    elif "--live" in sys.argv:
+        velocidad = 0.03
     elif "--delay" in sys.argv:
         try:
             idx = sys.argv.index("--delay")

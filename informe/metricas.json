@@ -1,0 +1,52 @@
+{
+  "semilla": 2026,
+  "pct_tiempo_en_banda": 70.3,
+  "pct_tiempo_en_banda_regimen_normal": 98.9,
+  "cpu_media_regimen_normal": 74.73,
+  "cpu_desvio_regimen_normal": 1.85,
+  "error_medio_regimen_normal": -0.27,
+  "f_media_regimen_normal": 2.38,
+  "ciclos_con_actuacion_regimen_normal": 2,
+  "ciclos_regimen_normal": 185,
+  "eventos": [
+    {
+      "evento": "DoS 1",
+      "inicio": 80,
+      "fin": 90,
+      "cpu_max": 98.5,
+      "ciclos_cpu_100": 0,
+      "f_antes": 2.4,
+      "f_max": 3.56,
+      "t_f_max": 90,
+      "cpu_min_post": 55.6,
+      "recupera_en": 111,
+      "t_recuperacion": 21
+    },
+    {
+      "evento": "Throttling",
+      "inicio": 140,
+      "fin": 160,
+      "cpu_max": 99.9,
+      "ciclos_cpu_100": 0,
+      "f_antes": 2.27,
+      "f_max": 2.6,
+      "t_f_max": 144,
+      "cpu_min_post": 65.7,
+      "recupera_en": 177,
+      "t_recuperacion": 17
+    },
+    {
+      "evento": "DoS 2",
+      "inicio": 200,
+      "fin": 210,
+      "cpu_max": 98.4,
+      "ciclos_cpu_100": 0,
+      "f_antes": 2.4,
+      "f_max": 3.5,
+      "t_f_max": 210,
+      "cpu_min_post": 57.1,
+      "recupera_en": 229,
+      "t_recuperacion": 19
+    }
+  ]
+}
