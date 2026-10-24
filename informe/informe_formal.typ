@@ -92,15 +92,18 @@
       columns: (1fr, 1fr),
       gutter: 20pt,
       [
-        *Profesor:* Drando. Omar Civale\
-        *Cátedra:* K-4521\
-        *Institución:* UTN - FRBA (DISI)
+        *Profesor a Cargo:* Prof. Omar Oscar Civale\
+        *Cátedra:* K4521 (Tecnologías para la Automatización / Control)\
+        *Institución:* UTN --- FRBA (DISI)\
+        *Versión:* 1.0 (Unificada Final)
       ],
       [
         *Integrantes del Equipo:*\
-        Garmon, Gonzalo Gabriel --- Legajo: 175.613-8\
-        Fernandez Cruz, Mateo --- Legajo: 209.986-0\
-        *Fecha de Entrega:* Octubre de 2026
+        Garmon, Gonzalo Gabriel --- Leg. 175.613-8\
+        #text(size: 8.5pt, fill: luma(80))[ggarmn\@frba.utn.edu.ar]\
+        Fernandez Cruz, Mateo --- Leg. 209.986-0\
+        #text(size: 8.5pt, fill: luma(80))[mfernandezcruz\@frba.utn.edu.ar]\
+        *Fecha:* 01/11/2026
       ]
     )
   ]
@@ -457,14 +460,34 @@ La aplicación de los conceptos canónicos de la Teoría de Control permitió ar
 
 = 6. Consideraciones Especiales
 
+Para garantizar la confiabilidad operativa del procesador en el centro de datos o nodo de Edge Computing, el lazo de control principal de CPU (DVFS) se complementa con aspectos de sustentabilidad energética, resiliencia ante ciberataques e instrumentación avanzada basada en IoT industrial:
+
 == 6.1. Eficiencia Energética y Ley de Potencia Cúbica
 La potencia dinámica consumida por un procesador CMOS responde a la relación física:
 $ P_("dinamica") = C dot (V_("core"))^2 dot f_("cpu") $
 
 Dado que la tensión de núcleo se escala concomitantemente con la frecuencia ($V prop f$), la potencia dinámica disipada escala de forma aproximadamente *cúbica con la frecuencia* ($P prop f^3$). Reducir la frecuencia un 20% en momentos de baja demanda permite recortar el consumo eléctrico en casi un 45%, demostrando el impacto ecológico y financiero masivo del lazo cerrado en centros de cómputo.
 
-== 6.2. Ciberseguridad y Resiliencia Activa
-Desde la perspectiva de la seguridad informática, el lazo de control actúa como una línea de defensa activa ante ataques DoS/DDoS. La acción derivativa ($K_d$) detecta la tasa de variación instantánea del error, llevando de inmediato la CPU a Turbo Boost antes de que se desborden las colas del kernel, preservando la operatividad del sistema operativo mientras las defensas perimetrales (WAF/Firewalls) filtran el ataque.
+== 6.2. Ciberseguridad y Resiliencia Activa ante DoS/DDoS
+Desde la perspectiva de la seguridad informática, el lazo de control actúa como una línea de defensa activa ante ataques DoS/DDoS. La acción derivativa ($K_d$) detecta la tasa de variación instantánea del error ($partial e / partial t$), llevando de inmediato la CPU a Turbo Boost antes de que se desborden las colas del kernel, preservando la operatividad del sistema operativo mientras las defensas perimetrales (WAF/Firewalls) filtran el ataque.
+
+== 6.3. Red de Sensores IoT para Telemetría Ambiental del Rack
+Para robustecer la supervisión física del servidor en entornos de misión crítica, se incorpora una arquitectura de sensado IoT exterior e interior:
+- *Nodo Concentrador IoT:* Basado en un microcontrolador industrial (ESP32 / Arduino MKR WiFi) conectado al chasis del servidor mediante canal serie y bus de instrumentación.
+- *Sensores Físicos Ambientales:*
+  - Sensor combinado *BME280 / DHT22* para el censado de temperatura ambiente y humedad relativa en los pasillos fríos/calientes del rack, evitando condensación o choque térmico.
+  - Sensor radiométrico infrarrojo sin contacto *MLX90614* apuntado a los disipadores de los módulos reguladores de voltaje (*VRM*) de la placa madre, monitoreando el estrés térmico del circuito de potencia.
+- *Transmisión por Protocolo IoT:* El concentrador publica las métricas físicas en tiempo real utilizando el protocolo ligero *MQTT* (Message Queuing Telemetry Transport) sobre TCP/IP con una cadencia de 1 Hz hacia un broker central (e.g., Eclipse Mosquitto), integrándose a tableros SCADA y sistemas de mantenimiento predictivo.
+
+== 6.4. Actuación Física Complementaria ante Alerta Térmica Preventiva (80°C)
+La protección térmica se desacopla en una estrategia de control en dos escalones jerárquicos:
++ *Nivel Preventivo IoT (80°C):* Cuando los sensores detectan que la temperatura del silicio o del VRM supera los 80°C (antes de alcanzar el umbral de emergencia de 90°C), el lazo de control notifica al broker IoT. Éste comanda actuadores electromecánicos auxiliares mediante un relé de estado sólido (*SSR*) o modulación de ancho de pulsos (*PWM de 25 kHz*):
+  - Aceleración forzada al 100% de los ventiladores axiales del rack.
+  - Apertura progresiva de electroválvulas solenoides del circuito de refrigeración líquida circulante, disipando calor antes de recurrir a la degradación de frecuencias.
++ *Nivel de Emergencia PROCHOT\# (90°C):* Si la contingencia persiste o falla la refrigeración forzada, el hardware de la CPU dispara la señal PROCHOT\#, degradando la capacidad de procesamiento al 60% y limitando la frecuencia a 2.60 GHz para impedir el daño irreversible de la unión PN de silicio.
+
+== 6.5. Servidor como Edge Gateway para Tráfico Masivo IoT (Zero Packet Loss)
+En infraestructuras de Industria 4.0, el nodo bajo control funciona como un *Edge Gateway* receptor de flujos de carga masivos provenientes de miles de sensores remotos distribuidos. La capacidad del lazo cerrado para adaptar el reloj de la CPU en milisegundos asegura la absorción de ráfagas estocásticas de datagramas MQTT/CoAP sin saturar los búferes de red del kernel, garantizando una tasa de pérdida de paquetes nula (*Zero Packet Loss*) y el cumplimiento estricto de acuerdos de nivel de servicio (SLA).
 
 #pagebreak()
 
@@ -474,18 +497,23 @@ Desde la perspectiva de la seguridad informática, el lazo de control actúa com
 - *Ogata, Katsuhiko.* _Ingeniería de Control Moderna_. 5ta Edición, Pearson Educación, Madrid, 2010. (Capítulos de diseño de controladores PID, estabilidad en lazo cerrado y sistemas en tiempo discreto).
 - *Kuo, Benjamin C.* _Sistemas de Control Automático_. 7ma Edición, Prentice Hall Hispanoamericana, México, 1996. (Capítulos sobre respuesta transitoria, error en estado estable y saturación de actuadores).
 - *Áström, Karl J. & Hägglund, Tore.* _Advanced PID Control_. ISA - The Instrumentation, Systems, and Automation Society, 2006. (Fundamentos de bandas muertas y anti-windup).
+- *Hellerstein, J. L., Diao, Y., Parekh, S., & Tilbury, D. M.* _Feedback Control of Computing Systems_. John Wiley & Sons, 2004.
 - *Civale, Omar O.* _Material de Cátedra y Apuntes Teóricos de Teoría de Control y Tecnologías de Automatización_. UTN FRBA, 2024–2026.
 
-== 7.2. Hojas de Datos (Datasheets) y Estándares de Hardware
+== 7.2. Hojas de Datos (Datasheets) y Estándares de Hardware e IoT
+- *IEEE Standards Association.* _IEEE Standard for an Architectural Framework for the Internet of Things (IoT)_. IEEE Std 2413-2019.
 - *Microchip Technology Inc.* _MCP4725: 12-Bit Digital-to-Analog Converter with EEPROM Memory in SOT-23-6_. Datasheet DS22039D, 2009.
 - *Intel Corporation.* _Intel® 64 and IA-32 Architectures Software Developer’s Manual. Volume 3B: System Programming Guide, Part 2_. Order Number 253669. (Especificación de contadores MSR, APERF, MPERF y señal PROCHOT\#).
 - *Unified EFI Forum (UEFI).* _Advanced Configuration and Power Interface (ACPI) Specification_. Release 6.5, 2022. (Definición de estados de desempeño del procesador P-States).
 - *Texas Instruments.* _LM2907/LM2917 Tachometer Speed Switch / Frequency to Voltage Converter_. Datasheet SNOSAC2C, 2013.
+- *Bosch Sensortec.* _BME280 Combined humidity and pressure sensor_. Datasheet BST-BME280-DS002, 2021.
+- *Melexis Technologies.* _MLX90614 Family Single and Dual Zone Infra-Red Thermometer in TO-39_. Datasheet Rev. 012, 2019.
 
-== 7.3. Papers Científicos sobre DVFS y Control en Servidores
+== 7.3. Papers Científicos y Documentación Oficial de Sistemas
 - *Lefurgy, C., Wang, X., & Ware, M.* _"Server-Level Power Control with Peak Power Tracking"_. IEEE Transactions on Computers, Vol. 57, No. 1, pp. 26-39, 2008.
-- *Hellerstein, J. L., Diao, Y., Parekh, S., & Tilbury, D. M.* _Feedback Control of Computing Systems_. John Wiley & Sons, 2004.
 - *Horvath, T., & Skadron, K.* _"Multi-Mode Energy Management for Multi-Tier Web Servers"_. Proceedings of PACT, 2008.
+- *Linux Kernel Organization.* _CPU Performance Scaling (CPUFreq & Schedutil Governor)_. https://www.kernel.org/doc/html/latest/admin-guide/pm/cpufreq.html
+- *ArchLinux Project.* _CPU frequency scaling documentation_. https://wiki.archlinux.org/title/CPU_frequency_scaling
 
 == 7.4. Repositorio Oficial de Código Fuente y Artefactos
 #v(0.5em)
