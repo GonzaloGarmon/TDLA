@@ -442,10 +442,11 @@ Para evaluar la respuesta dinámica transitoria con máxima resolución temporal
 Dando estricto cumplimiento al requerimiento de cátedra de incorporar un programa en lenguaje de alto nivel para verificar en tiempo real la funcionalidad del lazo, se desarrolló el aplicativo `app.py` mediante el framework *Streamlit*.
 
 La interfaz gráfica web permite:
-- Modificar interactivamente el *Setpoint* de CPU entre 50% y 90% mediante deslizadores continuos.
-- Sintonizar dinámicamente las ganancias del controlador PID ($K_p, K_i, K_d$) y la amplitud de la banda muerta.
-- Inyectar o suprimir de forma manual ataques DoS y eventos de sobrecalentamiento térmico.
-- Visualizar la telemetría en tiempo real y exportar los datos en formato CSV y TXT.
+- *Simulación Continua e Indefinida:* Ejecución sin límite forzado a 300 segundos, permitiendo operar en tiempo real mientras el operador experimenta de forma continuada, con botones de control para iniciar (`▶️`), pausar (`⏸️`) y reiniciar (`🔄`).
+- *Inyección Flexible de Perturbaciones:* Configuración de ataques DoS y fallas térmicas mediante doble modalidad: inyección inmediata manual en vivo (interruptores de acción instantánea) o inyección programada por instante de inicio ($t_("inicio")$) y duración ($Delta t$).
+- *Sintonización en Caliente de Parámetros:* Modificación interactiva del Setpoint (40% a 90%), banda muerta ($\pm 1\%$ a $\pm 10\%$) y ganancias PID ($K_p, K_i, K_d$) con respuesta inmediata de la planta en el siguiente ciclo de scan.
+- *Ventana Deslizante de Gráficos:* Selección de horizonte visual dinámico (últimos 100 s, 200 s, 300 s o historial acumulado completo).
+- *Telemetría y Exportación:* Registro sincrónico segundo a segundo descargable en formatos CSV y TXT para trazabilidad experimental.
 
 #pagebreak()
 

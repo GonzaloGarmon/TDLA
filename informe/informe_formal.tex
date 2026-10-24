@@ -381,7 +381,16 @@ El análisis cuantitativo de los registros ratifica el éxito del diseño:
 \end{figure}
 
 \subsection{Aplicativo Interactivo en Tiempo Real con Streamlit}
-Dando estricto cumplimiento al requerimiento de cátedra de incorporar un programa en lenguaje de alto nivel para verificar en tiempo real la funcionalidad del lazo, se desarrolló el aplicativo \texttt{app.py} mediante el framework \textbf{Streamlit}. Permite ajustar interactivamente setpoint, ganancias PID, banda muerta y simular contingencias térmicas y DoS.
+Dando estricto cumplimiento al requerimiento de cátedra de incorporar un programa en lenguaje de alto nivel para verificar en tiempo real la funcionalidad del lazo, se desarrolló el aplicativo \texttt{app.py} mediante el framework \textbf{Streamlit}.
+
+La interfaz gráfica web permite:
+\begin{itemize}
+  \item \textbf{Simulación Continua e Indefinida:} Ejecución sin límite forzado a 300 segundos, permitiendo operar en tiempo real mientras el operador experimenta de forma continuada, con botones de control para iniciar (\texttt{▶️}), pausar (\texttt{⏸️}) y reiniciar (\texttt{🔄}).
+  \item \textbf{Inyección Flexible de Perturbaciones:} Configuración de ataques DoS y fallas térmicas mediante doble modalidad: inyección inmediata manual en vivo (interruptores de acción instantánea) o inyección programada por instante de inicio ($t_{\text{inicio}}$) y duración ($\Delta t$).
+  \item \textbf{Sintonización en Caliente de Parámetros:} Modificación interactiva del Setpoint (40\% a 90\%), banda muerta ($\pm 1\%$ a $\pm 10\%$) y ganancias PID ($K_p, K_i, K_d$) con respuesta inmediata de la planta en el siguiente ciclo de scan.
+  \item \textbf{Ventana Deslizante de Gráficos:} Selección de horizonte visual dinámico (últimos 100 s, 200 s, 300 s o historial acumulado completo).
+  \item \textbf{Telemetría y Exportación:} Registro sincrónico segundo a segundo descargable en formatos CSV y TXT para trazabilidad experimental.
+\end{itemize}
 
 \newpage
 
