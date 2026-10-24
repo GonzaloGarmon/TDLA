@@ -1,0 +1,359 @@
+"""
+===============================================================================
+UNIVERSIDAD TECNOLÓGICA NACIONAL - FACULTAD REGIONAL BUENOS AIRES
+CÁTEDRA DE TEORÍA DE CONTROL / TECNOLOGÍAS PARA LA AUTOMATIZACIÓN
+Prof. Omar Oscar Civale
+
+PROYECTO: Sistema de Control de Lazo Cerrado para Administración de CPU (DVFS)
+INTEGRANTES:
+- Garmon, Gonzalo Gabriel (Legajo: 175.613-8)
+- Fernandez Cruz, Mateo (Legajo: 209.986-0)
+
+SCRIPT DE SIMULACIÓN Y TABLERO DE CONTROL EN CONSOLA (TIEMPO REAL)
+===============================================================================
+"""
+
+import numpy as np
+import matplotlib.pyplot as plt
+import time
+import sys
+import os
+
+# Configuración de codificación para consola de Windows
+if sys.platform.startswith("win"):
+    try:
+        sys.stdout.reconfigure(encoding="utf-8")
+        sys.stderr.reconfigure(encoding="utf-8")
+    except Exception:
+        pass
+
+# =============================================================================
+# 1. PARÁMETROS GLOBALES DEL SISTEMA Y DE SIMULACIÓN
+# =============================================================================
+TIEMPO_TOTAL = 300           # Duración total de la simulación en ciclos de scan (segundos)
+TIEMPO_SCAN = 1             # Período de muestreo (1 segundo por ciclo de scan)
+VOLTAJE_MAXIMO = 5.0        # Voltaje de fondo de escala (0V = 0% CPU, 5V = 100% CPU)
+
+# Setpoint y márgenes de operación
+SETPOINT_CPU_PCT = 75.0     # Valor nominal deseado de uso de CPU (%)
+SETPOINT_VOLTS = (SETPOINT_CPU_PCT / 100.0) * VOLTAJE_MAXIMO  # 3.75 V
+MARGEN_TOLERANCIA_PCT = 5.0 # Banda muerta (±5%) para evitar chattering en el DVFS
+
+# Parámetros del Actuador: Escalado Dinámico de Voltaje y Frecuencia (DVFS)
+FREC_MIN = 1.2              # Frecuencia mínima del procesador (GHz)
+FREC_BASE = 2.4             # Frecuencia nominal/inicial (GHz)
+FREC_MAX = 3.6              # Frecuencia máxima en Turbo Boost (GHz)
+
+# Parámetros de la Planta (CPU)
+# Relación de solidaridad: A 2.4 GHz nominal procesa hasta 6000 req/s al 100% (2500 req/s por cada GHz)
+FACTOR_CAPACIDAD_GHZ = 2500.0  # Peticiones máximas procesables por GHz en 1 segundo
+
+# Parámetros del Controlador PID
+KP = 0.45                   # Ganancia Proporcional
+KI = 0.08                   # Ganancia Integral (elimina error en régimen permanente)
+KD = 0.25                   # Ganancia Derivativa (anticipa picos bruscos de tráfico)
+
+# Umbrales térmicos de seguridad de hardware
+TEMP_NORMAL = 40.0          # Temperatura normal de operación (°C)
+LIMITE_TERMICO = 90.0       # Inicio de estrangulamiento térmico (Thermal Throttling)
+DEGRADACION_THROTTLING = 0.6 # Reducción al 60% de capacidad de disipación/cómputo
+
+
+# =============================================================================
+# 2. FUNCIONES DE PERTURBACIONES Y RELACIÓN DE SOLIDARIDAD
+# =============================================================================
+def calcular_carga_trafico(t: int) -> tuple[float, bool]:
+    """Genera el flujo estocástico de peticiones y detecta picos DoS."""
+    carga = np.random.uniform(4100, 4800)
+    es_dos = False
+    
+    # PERTURBACIÓN EXTERNA 1: Ataque DoS 1 (t = 80 a 90)
+    if 80 <= t <= 90:
+        carga += 4500.0
+        es_dos = True
+    # PERTURBACIÓN EXTERNA 2: Ataque DoS 2 (t = 200 a 210)
+    elif 200 <= t <= 210:
+        carga += 4600.0
+        es_dos = True
+        
+    return carga, es_dos
+
+
+def calcular_temperatura(t: int) -> tuple[float, bool]:
+    """Genera la señal de temperatura y detecta fallas de refrigeración."""
+    if 140 <= t <= 160:
+        return 95.0 + np.random.uniform(-0.5, 1.5), True
+    else:
+        return TEMP_NORMAL + np.random.uniform(-1.5, 1.5), False
+
+
+def transductor_cpu_a_voltaje(porcentaje_cpu: float) -> float:
+    """Convierte porcentaje de CPU a tensión analógica normalizada [0V - 5V]."""
+    return (porcentaje_cpu / 100.0) * VOLTAJE_MAXIMO
+
+
+# =============================================================================
+# 3. EJECUCIÓN PRINCIPAL CON TABLERO DE CONTROL SEGUNDO A SEGUNDO
+# =============================================================================
+def ejecutar_simulacion(delay: float = 1.0):
+    tiempos = np.arange(TIEMPO_TOTAL)
+    cpu_usage = np.zeros(TIEMPO_TOTAL)
+    voltaje_medido = np.zeros(TIEMPO_TOTAL)
+    frecuencia_cpu = np.zeros(TIEMPO_TOTAL)
+    peticiones = np.zeros(TIEMPO_TOTAL)
+    temperatura = np.zeros(TIEMPO_TOTAL)
+    errores_pct = np.zeros(TIEMPO_TOTAL)
+    señal_control = np.zeros(TIEMPO_TOTAL)
+    
+    integral_error = 0.0
+    error_previo = 0.0
+    frecuencia_actual = FREC_BASE
+    
+    logs_output = []
+    
+    separador = "=" * 88
+    sub_separador = "-" * 88
+    
+    print("\n" + separador)
+    print("   SISTEMA DE CONTROL DE LAZO CERRADO PARA CPU (DVFS) - UTN FRBA")
+    print(f"   Setpoint: {SETPOINT_CPU_PCT:.1f}% ({SETPOINT_VOLTS:.2f} V) | Banda Muerta: +/-{MARGEN_TOLERANCIA_PCT:.1f}% | Kp={KP} | Ki={KI} | Kd={KD}")
+    print(f"   Frecuencia: [{FREC_MIN} - {FREC_MAX}] GHz | Período de Scan: {TIEMPO_SCAN} seg | Retardo: {delay:.2f} seg/ciclo")
+    print(separador + "\n")
+    
+    for t in range(TIEMPO_TOTAL):
+        req_total, es_dos = calcular_carga_trafico(t)
+        temp_actual, es_thermal = calcular_temperatura(t)
+        
+        peticiones[t] = req_total
+        temperatura[t] = temp_actual
+        
+        # 1. Planta
+        capacidad_maxima = frecuencia_actual * FACTOR_CAPACIDAD_GHZ
+        throttling_activo = False
+        
+        if temp_actual >= LIMITE_TERMICO:
+            capacidad_maxima *= DEGRADACION_THROTTLING
+            throttling_activo = True
+            
+        uso_actual = min(100.0, (req_total / capacidad_maxima) * 100.0)
+        cpu_usage[t] = uso_actual
+        voltaje_medido[t] = transductor_cpu_a_voltaje(uso_actual)
+        
+        # 2. Punto Suma: e(t) = Uso - Setpoint
+        error = uso_actual - SETPOINT_CPU_PCT
+        error_volts = transductor_cpu_a_voltaje(error)
+        errores_pct[t] = error
+        
+        # 3. Lógica del Controlador PID con Banda Muerta
+        en_banda_muerta = abs(error) <= MARGEN_TOLERANCIA_PCT
+        
+        if en_banda_muerta:
+            accion_p = 0.0
+            accion_i = 0.0
+            accion_d = 0.0
+            integral_error *= 0.98  # estabilización
+            salida_pid = 0.0
+            estado = "NORMAL (DENTRO DE BANDA MUERTA)"
+            razon_estado = "Error en +/-5%. Frecuencia fija para evitar Chattering y ahorrar energia."
+        else:
+            integral_error = np.clip(integral_error + (error * TIEMPO_SCAN), -25.0, 25.0)
+            derivada = (error - error_previo) / TIEMPO_SCAN
+            
+            accion_p = KP * (error / 100.0)
+            accion_i = KI * (integral_error / 100.0)
+            accion_d = KD * (derivada / 100.0)
+            
+            salida_pid = accion_p + accion_i + accion_d
+            
+            if error > 0:
+                if throttling_activo:
+                    estado = "CRITICO (THERMAL THROTTLING)"
+                    razon_estado = "CPU a 95C. Capacidad al 60%. DVFS escala al maximo seguro permitido."
+                else:
+                    estado = "ALERTA (SOBRECARGA / ATAQUE DoS)"
+                    razon_estado = "Demanda elevada. Termino Derivativo y Proporcional aumentando GHz."
+            else:
+                estado = "SUBUTILIZADO (MODO AHORRO)"
+                razon_estado = "Uso por debajo del setpoint. DVFS desescala GHz para disipar menos calor."
+                
+        error_previo = error
+        señal_control[t] = salida_pid
+        
+        # 4. Actuador DVFS
+        frec_anterior = frecuencia_actual
+        nueva_frec = frecuencia_actual + salida_pid
+        limite_superior = FREC_MAX if not throttling_activo else 2.6
+        nueva_frec = round(np.clip(nueva_frec, FREC_MIN, limite_superior), 2)
+        frecuencia_cpu[t] = nueva_frec
+        frecuencia_actual = nueva_frec
+        
+        nueva_capacidad = nueva_frec * FACTOR_CAPACIDAD_GHZ * (DEGRADACION_THROTTLING if throttling_activo else 1.0)
+        
+        # Avisos de eventos destacados
+        if t == 80:
+            print("\n" + "!" * 88)
+            print(" [ALERTA t=80s] INICIO DE ATAQUE DoS (+4500 req/s).")
+            print("   -> El termino derivativo Kd reacciona inmediatamente ante el salto brusco.")
+            print("!" * 88 + "\n")
+        elif t == 91:
+            print("\n" + "~" * 88)
+            print(" [INFO t=91s] FIN DEL ATAQUE DoS. Trafico vuelve a ~4500 req/s.")
+            print("   -> El lazo detecta error negativo y comienza el desescalado de frecuencia.")
+            print("~" * 88 + "\n")
+        elif t == 140:
+            print("\n" + "!" * 88)
+            print(" [ALERTA t=140s] DISPARO TERMICO: Temperatura sube a 95 C (Limite: 90 C).")
+            print("   -> Mecanismo PROCHOT# activado: Capacidad de computo reducida al 60%.")
+            print("!" * 88 + "\n")
+        elif t == 161:
+            print("\n" + "~" * 88)
+            print(" [INFO t=161s] TEMPERATURA NORMALIZADA EN 40 C. Se restituye capacidad nominal.")
+            print("~" * 88 + "\n")
+        elif t == 200:
+            print("\n" + "!" * 88)
+            print(" [ALERTA t=200s] SEGUNDO ATAQUE DoS (+4600 req/s).")
+            print("!" * 88 + "\n")
+        elif t == 211:
+            print("\n" + "~" * 88)
+            print(" [INFO t=211s] FIN DEL SEGUNDO ATAQUE DoS.")
+            print("~" * 88 + "\n")
+
+        # Bloque de Log estructurado
+        tag_dos = " [ATAQUE DoS ACTIVO]" if es_dos else " [Trafico Normal]"
+        tag_temp = " [THROTTLING 95 C]" if throttling_activo else " [Temperatura Normal]"
+        
+        bloque_log = (
+            f"+{'-' * 86}+\n"
+            f"| [SCAN T = {t:03d} seg] | ESTADO: {estado:<45} |\n"
+            f"+{'-' * 86}+\n"
+            f"| 1. PLANTA Y ENTORNO:                                                               |\n"
+            f"|   * Solicitudes:      {int(req_total):5d} req/s  {tag_dos:<48} |\n"
+            f"|   * Frecuencia CPU:   {frec_anterior:4.2f} GHz    (Capacidad actual: {int(capacidad_maxima):5d} req/s)               |\n"
+            f"|   * Temperatura:      {temp_actual:4.1f} C     {tag_temp:<48} |\n"
+            f"|   * Uso CPU medido:   {uso_actual:5.1f} %      [Voltaje medido: {voltaje_medido[t]:4.2f} V]                       |\n"
+            f"|                                                                                    |\n"
+            f"| 2. COMPARADOR Y CONTROLADOR PID:                                                   |\n"
+            f"|   * Setpoint deseado: {SETPOINT_CPU_PCT:5.1f} %      [Voltaje referencia: {SETPOINT_VOLTS:4.2f} V]                   |\n"
+            f"|   * Error e(t):       {error:+5.1f} %      [Tension de error:   {error_volts:+4.2f} V]                   |\n"
+            f"|   * Componentes PID:  P: {accion_p:+5.3f} | I: {accion_i:+5.3f} | D: {accion_d:+5.3f}                              |\n"
+            f"|   * Senal u(t):       {salida_pid:+5.3f} GHz                                                        |\n"
+            f"|   * Diagnostico:      {razon_estado:<60} |\n"
+            f"|                                                                                    |\n"
+            f"| 3. ACTUADOR DVFS:                                                                  |\n"
+            f"|   * Escalado Reloj:   {frec_anterior:4.2f} GHz ---> {nueva_frec:4.2f} GHz  (Delta: {nueva_frec - frec_anterior:+4.2f} GHz | Rango [{FREC_MIN}-{FREC_MAX}]) |\n"
+            f"|   * Nueva Capacidad:  {int(nueva_capacidad):5d} req/s  (Margen vs demanda: {int(nueva_capacidad - req_total):+5d} req/s)            |\n"
+            f"+{'-' * 86}+"
+        )
+        
+        print(bloque_log)
+        logs_output.append(bloque_log)
+        
+        if delay > 0:
+            time.sleep(delay)
+            
+    # Guardar en archivo
+    with open("tablero_control.txt", "w", encoding="utf-8") as f:
+        f.write("\n\n".join(logs_output))
+        
+    print("\n" + separador)
+    print("   SIMULACION COMPLETADA EXITOSAMENTE")
+    print(f"   * Error medio absoluto: {np.mean(np.abs(errores_pct)):.2f} %")
+    print(f"   * Frecuencia media de trabajo: {np.mean(frecuencia_cpu):.2f} GHz")
+    print(f"   * Pico maximo de uso de CPU: {np.max(cpu_usage):.1f} %")
+    print("   * Tablero completo exportado a: 'tablero_control.txt'")
+    print(separador)
+    
+    # Gráficos
+    generar_graficos(tiempos, cpu_usage, peticiones, temperatura, frecuencia_cpu)
+
+
+def generar_graficos(tiempos, cpu_usage, peticiones, temperatura, frecuencia_cpu):
+    plt.figure(figsize=(13, 11))
+    
+    # Gráfico 1: Variable Controlada
+    plt.subplot(3, 1, 1)
+    plt.plot(tiempos, cpu_usage, label='% Uso de CPU medido y realimentado', color='#1f77b4', linewidth=1.8)
+    plt.axhline(y=SETPOINT_CPU_PCT, color='red', linestyle='--', linewidth=2.0, label=f'Setpoint ({SETPOINT_CPU_PCT}%)')
+    plt.axhline(y=SETPOINT_CPU_PCT + MARGEN_TOLERANCIA_PCT, color='orange', linestyle=':', label='Banda Sup. Tolerancia (80%)')
+    plt.axhline(y=SETPOINT_CPU_PCT - MARGEN_TOLERANCIA_PCT, color='orange', linestyle=':', label='Banda Inf. Tolerancia (70%)')
+    plt.axhline(y=85.0, color='#d62728', linestyle='-.', alpha=0.8, label='Umbral Crítico de Falla (85%)')
+    plt.axhline(y=100.0, color='black', linestyle='-', linewidth=1.0)
+    plt.title('Variable Controlada: Porcentaje de Uso de CPU (%) con Zonas de Tolerancia', fontsize=12, fontweight='bold')
+    plt.ylabel('% CPU', fontsize=10)
+    plt.ylim(30, 105)
+    plt.legend(loc='upper right', framealpha=0.9)
+    plt.grid(True, linestyle='--', alpha=0.6)
+    
+    # Gráfico 2: Perturbaciones
+    plt.subplot(3, 1, 2)
+    plt.plot(tiempos, peticiones, label='Peticiones de Usuarios (Perturbación Externa DoS)', color='#6f42c1', linewidth=1.5)
+    plt.ylabel('Peticiones / segundo', fontsize=10, color='#6f42c1')
+    plt.tick_params(axis='y', labelcolor='#6f42c1')
+    plt.legend(loc='upper left', framealpha=0.9)
+    
+    ax2 = plt.twinx()
+    ax2.plot(tiempos, temperatura, label='Temperatura de Silicio (Thermal Throttling)', color='#dc3545', linewidth=1.5, alpha=0.85)
+    ax2.axhline(y=LIMITE_TERMICO, color='#721c24', linestyle='--', linewidth=1.5, label='Límite Térmico de Protección (90°C)')
+    ax2.set_ylabel('Temperatura (°C)', fontsize=10, color='#dc3545')
+    ax2.tick_params(axis='y', labelcolor='#dc3545')
+    ax2.set_ylim(30, 110)
+    ax2.legend(loc='upper right', framealpha=0.9)
+    plt.title('Perturbaciones del Sistema: Carga Externa (DoS) e Interna (Temperatura)', fontsize=12, fontweight='bold')
+    plt.grid(True, linestyle='--', alpha=0.4)
+    
+    # Gráfico 3: Actuación
+    plt.subplot(3, 1, 3)
+    plt.step(tiempos, frecuencia_cpu, label='Frecuencia CPU (Actuador DVFS)', color='#28a745', linewidth=2.0, where='post')
+    plt.axhline(y=FREC_MAX, color='#28a745', linestyle=':', label=f'Frecuencia Máx. Turbo ({FREC_MAX} GHz)')
+    plt.axhline(y=FREC_MIN, color='#6c757d', linestyle=':', label=f'Frecuencia Mín. ({FREC_MIN} GHz)')
+    plt.title('Señal de Actuación: Escalado Dinámico de Frecuencia (DVFS)', fontsize=12, fontweight='bold')
+    plt.xlabel('Tiempo (ciclos de scan - segundos)', fontsize=10)
+    plt.ylabel('Frecuencia (GHz)', fontsize=10)
+    plt.ylim(1.0, 4.0)
+    plt.legend(loc='upper right', framealpha=0.9)
+    plt.grid(True, linestyle='--', alpha=0.6)
+    
+    plt.tight_layout()
+    plt.savefig('simulacion_cpu.png', dpi=300)
+    print("\nGrafico de alta resolucion guardado en: 'simulacion_cpu.png'")
+    try:
+        plt.show(block=False)
+        plt.pause(1)
+    except Exception:
+        pass
+    plt.close()
+
+
+if __name__ == "__main__":
+    if "--instant" in sys.argv:
+        velocidad = 0.0
+    elif "--delay" in sys.argv:
+        try:
+            idx = sys.argv.index("--delay")
+            velocidad = float(sys.argv[idx + 1])
+        except (ValueError, IndexError):
+            velocidad = 1.0
+    else:
+        print("\n" + "=" * 70)
+        print(" SIMULADOR DE CONTROL DE CPU (DVFS) - SELECCIÓN DE VELOCIDAD")
+        print("=" * 70)
+        print(" [1] 1.0 seg / ciclo  --> Recomendado para mostrar y explicar en clase")
+        print(" [2] 0.5 seg / ciclo  --> Velocidad intermedia")
+        print(" [3] 0.1 seg / ciclo  --> Velocidad rapida")
+        print(" [4] Instantanea       --> Generar graficos y log de inmediato")
+        print("=" * 70)
+        
+        try:
+            opcion = input("Selecciona una opcion (1-4) [Por defecto: 1]: ").strip()
+            if opcion == "2":
+                velocidad = 0.5
+            elif opcion == "3":
+                velocidad = 0.1
+            elif opcion == "4":
+                velocidad = 0.0
+            else:
+                velocidad = 1.0
+        except (EOFError, KeyboardInterrupt):
+            velocidad = 0.0
+            
+    ejecutar_simulacion(delay=velocidad)
