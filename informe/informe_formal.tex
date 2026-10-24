@@ -260,8 +260,8 @@ El sistema exhibe estabilidad asintótica local en régimen normal. Ante perturb
 
 \subsection{Características de la Respuesta}
 \begin{itemize}
-  \item \textbf{Régimen Permanente:} Media de uso en 75.26\% ($\sigma = 3.46\%$) con error estacionario medio de 0.26\%.
-  \item \textbf{Régimen Transitorio:} Tiempo de retorno controlado post-DoS de 16 a 20 segundos sin sobrepasos inestables.
+  \item \textbf{Régimen Permanente:} Media de uso en 74.73\% ($\sigma = 1.85\%$) con error estacionario medio de -0.27\%.
+  \item \textbf{Régimen Transitorio:} Tiempo de retorno controlado post-DoS gobernado por la constante $\tau = 4.0\text{ s}$ en 19 a 21 segundos sin sobrepasos inestables.
 \end{itemize}
 
 \subsection{Señales Analógicas vs. Digitales / Tiempo de Escaneo}
@@ -287,6 +287,8 @@ El período de muestreo se fija en $\Delta t = 1.0\text{ s}$, balanceando el fil
     Frecuencia Base & $f_{\text{base}}$ & 2.40 & GHz (Frecuencia nominal de arranque) \\
     Frecuencia Máxima Turbo & $f_{\text{max}}$ & 3.60 & GHz (Tope máximo de silicio) \\
     Factor de Capacidad & $K_{\text{cap}}$ & 2500.0 & req/s evacuadas por cada GHz \\
+    Constante de Tiempo & $\tau$ & 4.0 & Segundos (Inercia dinámica y colas SO) \\
+    Factor Retenedor ZOH & $a = e^{-\Delta t / \tau}$ & 0.7788 & Discretización exacta de orden cero \\
     Ganancia Proporcional & $K_p$ & 0.45 & Corrección inmediata ante error \\
     Ganancia Integral & $K_i$ & 0.08 & Anulación de error estacionario \\
     Ganancia Derivativa & $K_d$ & 0.25 & Anticipación dinámica a picos DoS \\
@@ -359,8 +361,8 @@ A continuación se presentan los fragmentos del registro cronológico (\texttt{t
 
 El análisis cuantitativo de los registros ratifica el éxito del diseño:
 \begin{itemize}
-  \item \textbf{Eficacia en Régimen Ordinario:} Durante el régimen normal, la CPU permaneció el \textbf{83.8\% del tiempo} dentro de la banda de tolerancia ($\pm 5.0\%$), con una media de \textbf{75.26\%} y un error estacionario residual de apenas \textbf{0.26\%}.
-  \item \textbf{Ahorro Energético Comprobado:} De los 185 ciclos de régimen ordinario, el actuador solo intervino en 30 ciclos (16.2\% de intervenciones); en el 83.8\% de los ciclos el sistema operó con $u(t) = 0$, demostrando que la banda muerta suprime el desgaste de hardware.
+  \item \textbf{Eficacia en Régimen Ordinario:} Durante el régimen normal, la CPU permaneció el \textbf{98.9\% del tiempo} dentro de la banda de tolerancia ($\pm 5.0\%$), con una media de \textbf{74.73\%} y un error estacionario residual de apenas \textbf{-0.27\%}.
+  \item \textbf{Ahorro Energético Comprobado:} De los 185 ciclos de régimen ordinario, el actuador solo intervino en 2 ciclos (1.1\% de intervenciones); en el 98.9\% de los ciclos el sistema operó con $u(t) = 0$, demostrando que la banda muerta suprime el desgaste de hardware.
 \end{itemize}
 
 \subsection{Vistas de Zoom a Eventos de Perturbación}

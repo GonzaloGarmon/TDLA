@@ -36,9 +36,11 @@ FREC_MIN = 1.2              # Frecuencia mínima del procesador (GHz)
 FREC_BASE = 2.4             # Frecuencia nominal/inicial (GHz)
 FREC_MAX = 3.6              # Frecuencia máxima en Turbo Boost (GHz)
 
-# Parámetros de la Planta (CPU)
+# Parámetros de la Planta (CPU): Modelo Dinámico de Primer Orden Gp(s) = K / (tau*s + 1)
 # Relación de solidaridad: A 2.4 GHz nominal procesa hasta 6000 req/s al 100% (2500 req/s por cada GHz)
 FACTOR_CAPACIDAD_GHZ = 2500.0  # Peticiones máximas procesables por GHz en 1 segundo
+TAU_PLANTA = 4.0               # Constante de tiempo del proceso (inercia térmica, colas de buffers del SO)
+A_ZOH = float(np.exp(-TIEMPO_SCAN / TAU_PLANTA))  # Factor de retención de orden cero (ZOH): a = e^(-T/tau)
 
 # Parámetros del Controlador PID
 # Se sintonizan para responder rápidamente a picos sin generar oscilaciones inestables
@@ -116,6 +118,7 @@ def ejecutar_simulacion(interactive_log: bool = False, delay: float = 0.0):
     integral_error = 0.0
     error_previo = 0.0
     frecuencia_actual = FREC_BASE
+    uso_previo = SETPOINT_CPU_PCT
     
     logs_output = []
     
@@ -143,10 +146,12 @@ def ejecutar_simulacion(interactive_log: bool = False, delay: float = 0.0):
             capacidad_maxima *= DEGRADACION_THROTTLING
             throttling_activo = True
             
-        # Cálculo de uso real de CPU (%)
-        uso_actual = (peticiones[t] / capacidad_maxima) * 100.0
-        if uso_actual > 100.0:
-            uso_actual = 100.0
+        # 1. Cálculo de uso estático/ideal de CPU (%)
+        uso_estatico = min(100.0, (peticiones[t] / capacidad_maxima) * 100.0)
+        
+        # 2. Dinámica de la Planta: Retenedor de Orden Cero (ZOH) sobre Gp(s) = K / (tau*s + 1)
+        uso_actual = (A_ZOH * uso_previo) + ((1.0 - A_ZOH) * uso_estatico)
+        uso_previo = uso_actual
             
         cpu_usage[t] = uso_actual
         voltaje_medido[t] = transductor_cpu_a_voltaje(uso_actual)

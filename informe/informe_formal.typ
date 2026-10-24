@@ -306,11 +306,11 @@ El sistema contempla dos perturbaciones de gran rigor físico:
   - *Degradación de hardware:* Envejecimiento de la pasta térmica e incremento de la corriente de fuga por electromigración en el silicio.
 
 == 3.15. Características de la Respuesta (Transitorio y Régimen Permanente)
-- *Régimen Permanente:* La variable controlada permanece confinada de manera estable dentro de la banda muerta ($75.0 plus.minus 5.0%$). En régimen ordinario la media se ubica en *75.26%* con un desvío estándar de apenas *3.46%* y un error estacionario medio de *0.26%*, corroborando la eficacia del término integral.
-- *Régimen Transitorio:* Ante la extinción de un ataque DoS, el sistema experimenta una transición descendente controlada: el lazo reduce gradualmente los GHz restituyendo la CPU a la zona de normalidad en un tiempo de recuperación medio de 16 a 20 segundos sin oscilaciones inestables.
+- *Régimen Permanente:* La variable controlada permanece confinada de manera estable dentro de la banda muerta ($75.0 plus.minus 5.0%$). En régimen ordinario la media se ubica en *74.73%* con un desvío estándar de apenas *1.85%* y un error estacionario medio de *-0.27%*, corroborando la eficacia del término integral.
+- *Régimen Transitorio:* Ante la extinción de un ataque DoS, el sistema experimenta una transición descendente controlada gobernada por la constante de tiempo $tau = 4.0 "s"$: el lazo reduce gradualmente los GHz restituyendo la CPU a la zona de normalidad en un tiempo de recuperación medio de 19 a 21 segundos sin sobrepasos inestables.
 
 == 3.16. Relación entre Señales Analógicas y Digitales / Tiempo de Escaneo
-El período de muestreo se establece en *$Delta t = 1.0 "segundo"$*. Esta tasa se fundamenta plenamente en la física del proceso: si bien el lazo PLL conmuta frecuencias en microsegundos, la medición representativa del uso de CPU en el kernel demanda una ventana de integración estadística de al menos 500 ms a 1 s para disipar el ruido estocástico de las transiciones de hilos de ejecución.
+El período de muestreo se establece en *$Delta t = 1.0 "segundo"$*. Esta tasa se fundamenta plenamente en la física del proceso: si bien el lazo PLL conmuta frecuencias en microsegundos, la medición representativa del uso de CPU en el kernel demanda una ventana de integración estadística de al menos 500 ms a 1 s para disipar el ruido estocástico de las transiciones de hilos de ejecución. Con $Delta t = 1.0 "s"$ y $tau = 4.0 "s"$, el retenedor de orden cero (ZOH) arroja un factor $a = e^(-1/4) approx 0.7788$, garantizando una discretización numéricamente estable y precisa.
 
 #pagebreak()
 
@@ -335,6 +335,8 @@ La simulación se ejecutó sobre un horizonte de *300 ciclos de scan* ($T_("tota
   [Frecuencia Nominal Base], [$f_("base")$], [2.40], [GHz (Frecuencia inicial)],
   [Frecuencia Máxima Turbo], [$f_("max")$], [3.60], [GHz (Límite máximo de silicio)],
   [Factor de Solidaridad de Planta], [$K_("cap")$], [2500.0], [req/s evacuadas por cada GHz],
+  [Constante de Tiempo de Planta], [$tau$], [4.0], [Segundos (Inercia dinámica y colas SO)],
+  [Factor Retenedor ZOH], [$a = e^(-Delta t / tau)$], [0.7788], [Discretización exacta de orden cero],
   [Ganancia Proporcional PID], [$K_p$], [0.45], [Corrección inmediata ante error],
   [Ganancia Integral PID], [$K_i$], [0.08], [Anulación de error en régimen],
   [Ganancia Derivativa PID], [$K_d$], [0.25], [Amortiguamiento y anticipación a DoS],
@@ -347,63 +349,63 @@ La simulación se ejecutó sobre un horizonte de *300 ciclos de scan* ($T_("tota
 El log detallado segundo a segundo (`tablero_control.txt`) registra el comportamiento del lazo en cada instante clave:
 
 === Fase 1: Régimen Normal Inicial (Segundos 76 a 79)
-Bajo tráfico ordinario (4600 a 4780 req/s) y temperatura de 40°C, la CPU opera en 2.40 GHz. El error oscila entre +1.7% y +4.8% (dentro de la banda de tolerancia). La señal de control es idénticamente nula ($u(t) = +0.000$), confirmando que la banda muerta evita conmutaciones del PLL:
+Bajo tráfico ordinario (4600 a 4780 req/s) y temperatura de 40°C, la CPU opera en 2.40 GHz. El error oscila entre +1.6% y +2.3% (dentro de la banda de tolerancia). La señal de control es idénticamente nula ($u(t) = +0.000$), confirmando que la banda muerta evita conmutaciones del PLL:
 ```
-[Seg 076] | CPU:  79.8% (3.99V) | Error:  +4.8% | Req: 4787 req/s | Temp: 38.9°C | DVFS: 2.40 GHz | u(t): +0.000 | [NORMAL]
-[Seg 077] | CPU:  76.7% (3.84V) | Error:  +1.7% | Req: 4604 req/s | Temp: 40.8°C | DVFS: 2.40 GHz | u(t): +0.000 | [NORMAL]
-[Seg 078] | CPU:  77.1% (3.86V) | Error:  +2.1% | Req: 4626 req/s | Temp: 40.1°C | DVFS: 2.40 GHz | u(t): +0.000 | [NORMAL]
-[Seg 079] | CPU:  79.2% (3.96V) | Error:  +4.2% | Req: 4752 req/s | Temp: 38.8°C | DVFS: 2.40 GHz | u(t): +0.000 | [NORMAL]
+[Seg 076] | CPU:  76.6% (3.83V) | Error:  +1.6% | Req: 4787 req/s | Temp: 38.9°C | DVFS: 2.40 GHz | u(t): +0.000 | [NORMAL]
+[Seg 077] | CPU:  76.6% (3.83V) | Error:  +1.6% | Req: 4604 req/s | Temp: 40.8°C | DVFS: 2.40 GHz | u(t): +0.000 | [NORMAL]
+[Seg 078] | CPU:  76.7% (3.84V) | Error:  +1.7% | Req: 4626 req/s | Temp: 40.1°C | DVFS: 2.40 GHz | u(t): +0.000 | [NORMAL]
+[Seg 079] | CPU:  77.3% (3.86V) | Error:  +2.3% | Req: 4752 req/s | Temp: 38.8°C | DVFS: 2.40 GHz | u(t): +0.000 | [NORMAL]
 ```
 
 === Fase 2: Irrupción del Primer Ataque DoS (Segundos 80 a 91)
-En el segundo 80 la carga se duplica abruptamente a 8725 req/s. La CPU satura al 100.0% (5.00 V), produciendo un salto de error de +25.0%. La acción derivativa y proporcional actúan de inmediato: en el primer instante la salida entrega $u = +0.184 "GHz"$. En los ciclos siguientes, el lazo acelera la frecuencia segundo a segundo (2.71, 2.84, 2.97, 3.10, 3.23, 3.36, 3.49 hasta el tope absoluto de *3.60 GHz* en el segundo 88):
+En el segundo 80 la carga se duplica abruptamente a 8725 req/s. Debido a la inercia dinámica de primer orden ($tau = 4.0 "s"$), el uso asciende progresivamente en rampa física (82.3%, 86.2%, 89.3%, 91.6% hasta 98.5% en el segundo 90). El PID responde aumentando de forma suave y escalonada el DVFS (2.45, 2.53, 2.62 hasta 3.56 GHz):
 ```
-[Seg 080] | CPU: 100.0% (5.00V) | Error: +25.0% | Req: 8725 req/s | Temp: 38.9°C | DVFS: 2.58 GHz | u(t): +0.184 | [ALERTA SOBRECARGA]
-[Seg 081] | CPU: 100.0% (5.00V) | Error: +25.0% | Req: 8892 req/s | Temp: 41.4°C | DVFS: 2.71 GHz | u(t): +0.133 | [ALERTA SOBRECARGA]
-[Seg 082] | CPU: 100.0% (5.00V) | Error: +25.0% | Req: 9108 req/s | Temp: 39.5°C | DVFS: 2.84 GHz | u(t): +0.133 | [ALERTA SOBRECARGA]
-[Seg 083] | CPU: 100.0% (5.00V) | Error: +25.0% | Req: 9202 req/s | Temp: 38.9°C | DVFS: 2.97 GHz | u(t): +0.133 | [ALERTA SOBRECARGA]
-[Seg 084] | CPU: 100.0% (5.00V) | Error: +25.0% | Req: 9209 req/s | Temp: 40.1°C | DVFS: 3.10 GHz | u(t): +0.133 | [ALERTA SOBRECARGA]
-[Seg 085] | CPU: 100.0% (5.00V) | Error: +25.0% | Req: 8839 req/s | Temp: 40.6°C | DVFS: 3.23 GHz | u(t): +0.133 | [ALERTA SOBRECARGA]
-[Seg 086] | CPU: 100.0% (5.00V) | Error: +25.0% | Req: 9283 req/s | Temp: 39.0°C | DVFS: 3.36 GHz | u(t): +0.133 | [ALERTA SOBRECARGA]
-[Seg 087] | CPU: 100.0% (5.00V) | Error: +25.0% | Req: 8807 req/s | Temp: 41.1°C | DVFS: 3.49 GHz | u(t): +0.133 | [ALERTA SOBRECARGA]
-[Seg 088] | CPU: 100.0% (5.00V) | Error: +25.0% | Req: 9210 req/s | Temp: 40.6°C | DVFS: 3.60 GHz | u(t): +0.133 | [ALERTA SOBRECARGA]
-[Seg 089] | CPU: 100.0% (5.00V) | Error: +25.0% | Req: 9278 req/s | Temp: 39.0°C | DVFS: 3.60 GHz | u(t): +0.133 | [ALERTA SOBRECARGA]
-[Seg 090] | CPU:  97.0% (4.85V) | Error: +22.0% | Req: 8728 req/s | Temp: 39.3°C | DVFS: 3.60 GHz | u(t): +0.111 | [ALERTA SOBRECARGA]
-[Seg 091] | CPU:  46.4% (2.32V) | Error: -28.6% | Req: 4173 req/s | Temp: 40.9°C | DVFS: 3.34 GHz | u(t): -0.258 | [SUBUTILIZADO (AHORRO)]
+[Seg 080] | CPU:  82.3% (4.12V) | Error:  +7.3% | Req: 8725 req/s | Temp: 38.9°C | DVFS: 2.45 GHz | u(t): +0.051 | [ALERTA SOBRECARGA]
+[Seg 081] | CPU:  86.2% (4.31V) | Error: +11.2% | Req: 8892 req/s | Temp: 41.4°C | DVFS: 2.53 GHz | u(t): +0.075 | [ALERTA SOBRECARGA]
+[Seg 082] | CPU:  89.3% (4.46V) | Error: +14.3% | Req: 9108 req/s | Temp: 39.5°C | DVFS: 2.62 GHz | u(t): +0.092 | [ALERTA SOBRECARGA]
+[Seg 083] | CPU:  91.6% (4.58V) | Error: +16.6% | Req: 9202 req/s | Temp: 38.9°C | DVFS: 2.72 GHz | u(t): +0.101 | [ALERTA SOBRECARGA]
+[Seg 084] | CPU:  93.5% (4.67V) | Error: +18.5% | Req: 9209 req/s | Temp: 40.1°C | DVFS: 2.83 GHz | u(t): +0.108 | [ALERTA SOBRECARGA]
+[Seg 085] | CPU:  94.9% (4.75V) | Error: +19.9% | Req: 8839 req/s | Temp: 40.6°C | DVFS: 2.94 GHz | u(t): +0.113 | [ALERTA SOBRECARGA]
+[Seg 086] | CPU:  96.1% (4.80V) | Error: +21.1% | Req: 9283 req/s | Temp: 39.0°C | DVFS: 3.06 GHz | u(t): +0.118 | [ALERTA SOBRECARGA]
+[Seg 087] | CPU:  96.9% (4.85V) | Error: +21.9% | Req: 8807 req/s | Temp: 41.1°C | DVFS: 3.18 GHz | u(t): +0.121 | [ALERTA SOBRECARGA]
+[Seg 088] | CPU:  97.6% (4.88V) | Error: +22.6% | Req: 9210 req/s | Temp: 40.6°C | DVFS: 3.30 GHz | u(t): +0.123 | [ALERTA SOBRECARGA]
+[Seg 089] | CPU:  98.1% (4.91V) | Error: +23.1% | Req: 9278 req/s | Temp: 39.0°C | DVFS: 3.43 GHz | u(t): +0.125 | [ALERTA SOBRECARGA]
+[Seg 090] | CPU:  98.5% (4.93V) | Error: +23.5% | Req: 8728 req/s | Temp: 39.3°C | DVFS: 3.56 GHz | u(t): +0.127 | [ALERTA SOBRECARGA]
+[Seg 091] | CPU:  87.1% (4.36V) | Error: +12.1% | Req: 4173 req/s | Temp: 40.9°C | DVFS: 3.60 GHz | u(t): +0.046 | [ALERTA SOBRECARGA]
 ```
-Al cesar el ataque en el segundo 91, la frecuencia sobredimensionada hace caer el uso a 46.4%, generando una señal de corrección inversa ($u = -0.258 "GHz"$) para desacelerar la CPU.
+Al cesar el ataque en el segundo 91, la inercia del sistema desacelera suavemente la CPU hacia la zona de ahorro.
 
 === Fase 3: Recuperación Post-Ataque DoS (Segundos 108 a 112)
-Tras descargar gradualmente la frecuencia, en el segundo 110 el lazo confina el error en -2.5%, normalizando la frecuencia en 2.34 GHz e inhibiendo la acción de control ($u = +0.000$):
+En el segundo 111 el lazo confina el error en -3.7%, estabilizando la frecuencia en 2.27 GHz e inhibiendo la acción de control ($u = +0.000$):
 ```
-[Seg 108] | CPU:  73.2% (3.66V) | Error:  -1.8% | Req: 4393 req/s | Temp: 39.8°C | DVFS: 2.40 GHz | u(t): +0.000 | [NORMAL]
-[Seg 109] | CPU:  69.2% (3.46V) | Error:  -5.8% | Req: 4152 req/s | Temp: 39.3°C | DVFS: 2.34 GHz | u(t): -0.056 | [SUBUTILIZADO (AHORRO)]
-[Seg 110] | CPU:  72.5% (3.63V) | Error:  -2.5% | Req: 4242 req/s | Temp: 41.1°C | DVFS: 2.34 GHz | u(t): +0.000 | [NORMAL]
-[Seg 111] | CPU:  79.0% (3.95V) | Error:  +4.0% | Req: 4623 req/s | Temp: 40.5°C | DVFS: 2.34 GHz | u(t): +0.000 | [NORMAL]
-[Seg 112] | CPU:  72.9% (3.65V) | Error:  -2.1% | Req: 4267 req/s | Temp: 39.0°C | DVFS: 2.34 GHz | u(t): +0.000 | [NORMAL]
+[Seg 108] | CPU:  66.2% (3.31V) | Error:  -8.8% | Req: 4393 req/s | Temp: 39.8°C | DVFS: 2.37 GHz | u(t): -0.055 | [SUBUTILIZADO (AHORRO)]
+[Seg 109] | CPU:  67.1% (3.35V) | Error:  -7.9% | Req: 4152 req/s | Temp: 39.3°C | DVFS: 2.32 GHz | u(t): -0.054 | [SUBUTILIZADO (AHORRO)]
+[Seg 110] | CPU:  68.4% (3.42V) | Error:  -6.6% | Req: 4242 req/s | Temp: 41.1°C | DVFS: 2.27 GHz | u(t): -0.046 | [SUBUTILIZADO (AHORRO)]
+[Seg 111] | CPU:  71.3% (3.57V) | Error:  -3.7% | Req: 4623 req/s | Temp: 40.5°C | DVFS: 2.27 GHz | u(t): +0.000 | [NORMAL]
+[Seg 112] | CPU:  72.2% (3.61V) | Error:  -2.8% | Req: 4267 req/s | Temp: 39.0°C | DVFS: 2.27 GHz | u(t): +0.000 | [NORMAL]
 ```
 
 #pagebreak()
 
 === Fase 4: Contingencia Térmica y Thermal Throttling (Segundos 137 a 164)
-Entre los segundos 140 y 160 la temperatura trepa a 95°C. El hardware activa el estrangulamiento térmico, reduciendo la capacidad un 40% e imponiendo el techo seguro en *2.60 GHz*. A pesar de que el tráfico es normal (~4400 req/s), la CPU satura al 100% por degradación de hardware:
+Entre los segundos 140 y 160 la temperatura trepa a 95°C. El hardware activa el estrangulamiento térmico, reduciendo la capacidad un 40% e imponiendo el techo seguro en *2.60 GHz*. La CPU evoluciona de forma continua hasta alcanzar el 99.9% bajo saturación física:
 ```
-[Seg 137] | CPU:  71.3% (3.56V) | Error:  -3.7% | Req: 4203 req/s | Temp: 40.0°C | DVFS: 2.36 GHz | u(t): +0.000 | [NORMAL]
-[Seg 138] | CPU:  72.1% (3.60V) | Error:  -2.9% | Req: 4251 req/s | Temp: 41.3°C | DVFS: 2.36 GHz | u(t): +0.000 | [NORMAL]
-[Seg 139] | CPU:  69.8% (3.49V) | Error:  -5.2% | Req: 4116 req/s | Temp: 41.2°C | DVFS: 2.32 GHz | u(t): -0.041 | [SUBUTILIZADO (AHORRO)]
-[Seg 140] | CPU: 100.0% (5.00V) | Error: +25.0% | Req: 4370 req/s | Temp: 95.0°C | DVFS: 2.52 GHz | u(t): +0.196 | [CRÍTICO (THROTTLING)]
-[Seg 141] | CPU: 100.0% (5.00V) | Error: +25.0% | Req: 4517 req/s | Temp: 95.4°C | DVFS: 2.60 GHz | u(t): +0.133 | [CRÍTICO (THROTTLING)]
+[Seg 137] | CPU:  77.1% (3.86V) | Error:  +2.1% | Req: 4203 req/s | Temp: 40.0°C | DVFS: 2.27 GHz | u(t): +0.000 | [NORMAL]
+[Seg 138] | CPU:  76.6% (3.83V) | Error:  +1.6% | Req: 4251 req/s | Temp: 41.3°C | DVFS: 2.27 GHz | u(t): +0.000 | [NORMAL]
+[Seg 139] | CPU:  75.7% (3.79V) | Error:  +0.7% | Req: 4116 req/s | Temp: 41.2°C | DVFS: 2.27 GHz | u(t): +0.000 | [NORMAL]
+[Seg 140] | CPU:  81.1% (4.05V) | Error:  +6.1% | Req: 4370 req/s | Temp: 95.0°C | DVFS: 2.30 GHz | u(t): +0.035 | [CRÍTICO (THROTTLING)]
+[Seg 141] | CPU:  85.3% (4.26V) | Error: +10.3% | Req: 4517 req/s | Temp: 95.4°C | DVFS: 2.36 GHz | u(t): +0.059 | [CRÍTICO (THROTTLING)]
+[Seg 142] | CPU:  88.5% (4.43V) | Error: +13.5% | Req: 4771 req/s | Temp: 94.7°C | DVFS: 2.44 GHz | u(t): +0.082 | [CRÍTICO (THROTTLING)]
+[Seg 143] | CPU:  91.1% (4.55V) | Error: +16.1% | Req: 4362 req/s | Temp: 95.1°C | DVFS: 2.54 GHz | u(t): +0.099 | [CRÍTICO (THROTTLING)]
+[Seg 144] | CPU:  93.0% (4.65V) | Error: +18.0% | Req: 4534 req/s | Temp: 94.5°C | DVFS: 2.60 GHz | u(t): +0.106 | [CRÍTICO (THROTTLING)]
 ...
-[Seg 158] | CPU: 100.0% (5.00V) | Error: +25.0% | Req: 4538 req/s | Temp: 94.8°C | DVFS: 2.60 GHz | u(t): +0.133 | [CRÍTICO (THROTTLING)]
-[Seg 159] | CPU: 100.0% (5.00V) | Error: +25.0% | Req: 4329 req/s | Temp: 95.7°C | DVFS: 2.60 GHz | u(t): +0.133 | [CRÍTICO (THROTTLING)]
-[Seg 160] | CPU: 100.0% (5.00V) | Error: +25.0% | Req: 4694 req/s | Temp: 95.3°C | DVFS: 2.60 GHz | u(t): +0.133 | [CRÍTICO (THROTTLING)]
-```
-Aquí se observa la *saturación física del actuador*: el controlador alcanza el tope de 2.60 GHz en el segundo 141 y se mantiene allí durante toda la contingencia, con el anti-windup impidiendo la sobre-acumulación integral. Al normalizarse la temperatura en el segundo 161 (38.7°C), el sistema recupera su capacidad plena y en apenas *2 segundos* (segundo 162) la CPU se ubica nuevamente en 74.5%, recuperando el estado normal:
-```
-[Seg 161] | CPU:  64.3% (3.22V) | Error: -10.7% | Req: 4180 req/s | Temp: 38.7°C | DVFS: 2.47 GHz | u(t): -0.126 | [SUBUTILIZADO (AHORRO)]
-[Seg 162] | CPU:  74.5% (3.72V) | Error:  -0.5% | Req: 4600 req/s | Temp: 39.9°C | DVFS: 2.47 GHz | u(t): +0.000 | [NORMAL]
-[Seg 163] | CPU:  75.1% (3.76V) | Error:  +0.1% | Req: 4640 req/s | Temp: 40.4°C | DVFS: 2.47 GHz | u(t): +0.000 | [NORMAL]
-[Seg 164] | CPU:  74.1% (3.71V) | Error:  -0.9% | Req: 4576 req/s | Temp: 39.8°C | DVFS: 2.47 GHz | u(t): +0.000 | [NORMAL]
+[Seg 158] | CPU:  99.8% (4.99V) | Error: +24.8% | Req: 4538 req/s | Temp: 94.8°C | DVFS: 2.60 GHz | u(t): +0.132 | [CRÍTICO (THROTTLING)]
+[Seg 159] | CPU:  99.8% (4.99V) | Error: +24.8% | Req: 4329 req/s | Temp: 95.7°C | DVFS: 2.60 GHz | u(t): +0.132 | [CRÍTICO (THROTTLING)]
+[Seg 160] | CPU:  99.9% (4.99V) | Error: +24.9% | Req: 4694 req/s | Temp: 95.3°C | DVFS: 2.60 GHz | u(t): +0.132 | [CRÍTICO (THROTTLING)]
+[Seg 161] | CPU:  92.0% (4.60V) | Error: +17.0% | Req: 4180 req/s | Temp: 38.7°C | DVFS: 2.68 GHz | u(t): +0.077 | [ALERTA SOBRECARGA]
+[Seg 162] | CPU:  86.8% (4.34V) | Error: +11.8% | Req: 4600 req/s | Temp: 39.9°C | DVFS: 2.74 GHz | u(t): +0.060 | [ALERTA SOBRECARGA]
+[Seg 163] | CPU:  82.6% (4.13V) | Error:  +7.6% | Req: 4640 req/s | Temp: 40.4°C | DVFS: 2.78 GHz | u(t): +0.044 | [ALERTA SOBRECARGA]
+[Seg 164] | CPU:  78.9% (3.95V) | Error:  +3.9% | Req: 4576 req/s | Temp: 39.8°C | DVFS: 2.78 GHz | u(t): +0.000 | [NORMAL]
 ```
 
 == 4.3. Análisis de Curvas y Gráficos Formales
@@ -415,8 +417,8 @@ La @fig-simulacion presenta el registro temporal sincrónico de las variables a 
 ) <fig-simulacion>
 
 El análisis cuantitativo de los registros ratifica el éxito del diseño:
-- *Eficacia en Régimen Ordinario:* Durante el régimen normal, la CPU permaneció el *83.8% del tiempo* dentro de la banda de tolerancia ($plus.minus 5.0%$), con una media de *75.26%* y un error estacionario residual de apenas *0.26%*.
-- *Ahorro Energético Comprobado:* De los 185 ciclos de régimen ordinario, el actuador solo intervino en 30 ciclos (16.2% de intervenciones); en el 83.8% de los ciclos el sistema operó con $u(t) = 0$, demostrando que la banda muerta suprime el desgaste de hardware.
+- *Eficacia en Régimen Ordinario:* Durante el régimen normal, la CPU permaneció el *98.9% del tiempo* dentro de la banda de tolerancia ($plus.minus 5.0%$), con una media de *74.73%* y un error estacionario residual de apenas *-0.27%*.
+- *Ahorro Energético Comprobado:* De los 185 ciclos de régimen ordinario, el actuador solo intervino en 2 ciclos (1.1% de intervenciones); en el 98.9% de los ciclos el sistema operó con $u(t) = 0$, demostrando que la banda muerta suprime el desgaste y la fatiga por conmutación del silicio.
 
 #pagebreak()
 

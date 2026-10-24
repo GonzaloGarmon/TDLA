@@ -77,8 +77,10 @@ btn_iniciar = st.sidebar.button("🚀 Iniciar / Reiniciar Simulación", use_cont
 # =============================================================================
 TIEMPO_TOTAL = 300
 FACTOR_CAPACIDAD_GHZ = 2500.0  # Req/seg por cada GHz al 100% de CPU
+TAU_PLANTA = 4.0              # Constante de inercia de la planta (segundos)
+A_ZOH = float(np.exp(-1.0 / TAU_PLANTA))  # Factor de discretización ZOH: a = e^(-T/tau)
 
-def run_step(t, frec_actual, int_err, prev_err):
+def run_step(t, frec_actual, int_err, prev_err, uso_previo):
     # Generar carga externa
     req = np.random.uniform(4100, 4800)
     if dos_activo:
@@ -98,8 +100,11 @@ def run_step(t, frec_actual, int_err, prev_err):
         capacidad *= 0.60  # Reducción al 60% por seguridad del procesador
         throttling = True
         
-    # Uso de CPU
-    uso = min(100.0, (req / capacidad) * 100.0)
+    # 1. Uso estático instantáneo
+    uso_estatico = min(100.0, (req / capacidad) * 100.0)
+    
+    # 2. Retardo dinámico de la Planta (Retenedor de Orden Cero ZOH sobre Gp(s) = K / (tau*s + 1))
+    uso = (A_ZOH * uso_previo) + ((1.0 - A_ZOH) * uso_estatico)
     volts = (uso / 100.0) * voltaje_max
     
     # Error: e(t) = Medición - Setpoint
@@ -224,14 +229,16 @@ historial = []
 frec_actual = frec_base
 int_err = 0.0
 prev_err = 0.0
+uso_previo = setpoint_cpu
 
 if modo_realtime:
     progress_bar = st.progress(0)
     for t in range(TIEMPO_TOTAL):
-        step_data = run_step(t, frec_actual, int_err, prev_err)
+        step_data = run_step(t, frec_actual, int_err, prev_err, uso_previo)
         frec_actual = step_data["frecuencia"]
         int_err = step_data["int_err"]
         prev_err = step_data["prev_err"]
+        uso_previo = step_data["cpu_usage"]
         historial.append(step_data)
 
         # Actualizar KPIs
@@ -258,10 +265,11 @@ if modo_realtime:
 else:
     # Modo instantáneo
     for t in range(TIEMPO_TOTAL):
-        step_data = run_step(t, frec_actual, int_err, prev_err)
+        step_data = run_step(t, frec_actual, int_err, prev_err, uso_previo)
         frec_actual = step_data["frecuencia"]
         int_err = step_data["int_err"]
         prev_err = step_data["prev_err"]
+        uso_previo = step_data["cpu_usage"]
         historial.append(step_data)
 
     df_final = pd.DataFrame(historial)

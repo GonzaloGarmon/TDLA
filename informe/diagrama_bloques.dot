@@ -1,6 +1,6 @@
 
 digraph G {
-  rankdir=LR; splines=ortho; nodesep=0.5; ranksep=0.45;
+  rankdir=LR; splines=spline; nodesep=0.55; ranksep=0.5; newrank=true;
   node [shape=box, style="rounded,filled", fillcolor="#eef3fb", color="#2b4c7e", fontname="Helvetica", fontsize=11];
   edge [color="#2b4c7e", fontname="Helvetica", fontsize=9];
   ref  [label="Entrada θi\n75 % ≙ 3,75 V", shape=box, fillcolor="#fff4e0"];
@@ -19,14 +19,17 @@ digraph G {
   ref -> sum [label="θi"];
   sum -> adc [label="e(t)"];
   adc -> ctl [label="e[k]"];
-  ctl -> act [label="u[k] (ΔGHz)"];
+  ctl -> act [label="u[k]"];
   act -> pla [label="f_cpu"];
   pla -> out;
   out -> car;
-  out -> med;
-  med -> dac [label="%CPU digital"];
-  dac -> sum [label="f(t) [V]", constraint=false];
+  out -> med [weight=0];
+  dac -> med [dir=back, label="%CPU digital"];
+  sum -> dac [dir=back, label="f(t) [V]"];
   p1 -> pla [style=dashed];
   p2 -> pla [style=dashed];
-  {rank=same; p1; p2;}
+  {rank=same; sum; dac_anchor [style=invis, shape=point, width=0];}
+  {rank=same; act; p1; p2;}
+  {rank=same; ctl; dac;}
+  {rank=same; out; med;}
 }
