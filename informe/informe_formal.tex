@@ -1,0 +1,447 @@
+\documentclass[11pt,a4paper]{article}
+\usepackage[utf8]{inputenc}
+\usepackage[spanish,es-tabla]{babel}
+\usepackage{amsmath,amssymb,amsfonts}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{geometry}
+\usepackage{fancyhdr}
+\usepackage{hyperref}
+\usepackage{listings}
+\usepackage{xcolor}
+
+\geometry{top=2.5cm,bottom=2.5cm,left=2.5cm,right=2.5cm}
+
+\pagestyle{fancy}
+\fancyhf{}
+\fancyhead[L]{\small Universidad Tecnológica Nacional (FRBA) --- Teoría de Control (K-4521 / K-4011)}
+\fancyhead[R]{\small Prof. Drando. Omar Civale}
+\fancyfoot[C]{\thepage}
+\renewcommand{\headrulewidth}{0.5pt}
+
+\lstset{
+  basicstyle=\ttfamily\scriptsize,
+  backgroundcolor=\color{gray!8},
+  frame=single,
+  rulecolor=\color{gray!30},
+  breaklines=true,
+  tabsize=2,
+  showstringspaces=false
+}
+
+\begin{document}
+
+% ============================================================================
+% CARÁTULA
+% ============================================================================
+\begin{titlepage}
+  \centering
+  \vspace*{0.5cm}
+  {\Large \textbf{UNIVERSIDAD TECNOLÓGICA NACIONAL}}\\[0.2cm]
+  {\large \textbf{FACULTAD REGIONAL BUENOS AIRES}}\\[0.1cm]
+  {\small Departamento de Ingeniería en Sistemas de Información}\\[0.1cm]
+  {\small Cátedra de Tecnologías de Automatización / Teoría de Control (K-4521 / K-4011)}\\[0.5cm]
+  \hrule height 1.5pt
+  \vspace{2cm}
+
+  {\LARGE \textbf{Sistema de Control de Lazo Cerrado para Administración de CPU Mediante Escalado Dinámico de Voltaje y Frecuencia (DVFS)}}\\[1cm]
+
+  {\large \textit{Modelado formal de arquitectura multinúcleo, ley de control PID digital con banda muerta de tolerancia ($\pm 5.0\%$), caracterización de estabilidad ante contingencias térmicas y ataques DoS, e implementación de simulador de tiempo real.}}\\[3cm]
+
+  \begin{flushleft}
+    \hrule height 0.5pt
+    \vspace{0.4cm}
+    \begin{tabular}{ll}
+      \textbf{Profesor:} Drando. Omar Civale & \textbf{Integrantes del Equipo:} \\
+      \textbf{Cátedra:} K-4521 / K-4011 & Garmon, Gonzalo Gabriel --- Legajo: 175.613-8 \\
+      \textbf{Institución:} UTN - FRBA (DISI) & Fernandez Cruz, Mateo --- Legajo: 209.986-0 \\
+      & \textbf{Fecha de Entrega:} Octubre de 2026
+    \end{tabular}
+  \end{flushleft}
+\end{titlepage}
+
+\newpage
+
+% ============================================================================
+% PAUTAS
+% ============================================================================
+\section*{Pautas para el Desarrollo del Trabajo Final}
+\textit{\small (Transcripción textual de la consigna oficial provista por la Cátedra de Tecnologías de Automatización / Teoría de Control --- Prof. Drando. Omar Civale)}
+
+\subsection*{1. Objeto de este documento}
+Proporcionar una guía de orientación para el desarrollo del Trabajo de Integración de la materia, en lo concerniente al bloque temático de la Teoría de Control (oportunamente explicitado en sucesivas clases desde el inicio de la cursada). Contiene el propósito, objetivos del trabajo, las pautas a seguir y las recomendaciones correspondientes.
+
+\subsection*{2. Propósito}
+Aplicar la totalidad de los conceptos fundamentales de la Teoría de Control a un sistema elegido por cada equipo de trabajo.
+
+\subsection*{3. Objetivos Generales}
+\begin{itemize}
+  \item Seleccionar un sistema de control aplicado a una solución tecnológica (preferentemente, del área de Sistemas de la Información). Es importante destacar que el sistema elegido deberá existir en el mercado, siendo utilizado a modo de modelo de análisis.
+  \item Fundamentar el sistema propuesto utilizando, a modo de marco teórico, los conceptos, fundamentos, enfoques y estrategias de la Ingeniería de Control.
+  \item Aplicar diferentes técnicas o herramientas informáticas, en forma creativa, para realizar gráficos, modelos, cuadros comparativos, y, en general para expresar el análisis del problema y la solución propuesta.
+  \item Basar el desarrollo del trabajo en el análisis y criterio individual de los integrantes del equipo, de manera tal de elaborar una producción propia basada en los aspectos descriptivo, funcionales y prospectivo del sistema en cuestión.
+\end{itemize}
+
+\subsection*{4. Pautas de Desarrollo y Evaluación}
+\begin{itemize}
+  \item \textbf{Desarrollo del trabajo:} El trabajo de investigación será desarrollado por equipos de no más de dos integrantes. La fecha de entrega del Trabajo Final será informada mediante la plataforma del webcampus.
+  \item \textbf{Instancias de evaluación:} Para el caso de que el TP no sea aprobado y requiera de correcciones y/o mayor desarrollo, o no haya sido presentado hasta la fecha indicada, se estipulará una nueva fecha tope de entrega.
+  \item \textbf{Condición de firma:} Una vez aprobado el TP, y en caso de tener cumplimentadas la totalidad de las actividades obligatorias pautadas, el alumno estará en condiciones de firmar la materia.
+  \item \textbf{Modalidad de entrega:} La entrega se realizará en formato de archivo PDF por cada alumno en el web campus del curso.
+  \item \textbf{Requisito de Simulación:} El trabajo deberá incluir un programa confeccionado en lenguaje de alto nivel a elección, que permita simular y verificar en tiempo real la funcionalidad del sistema mediante la interrelación de las señales / variables del mismo.
+\end{itemize}
+
+\vspace{0.3cm}
+\noindent\fbox{
+  \parbox{0.96\textwidth}{
+    \textbf{IMPORTANTE (Criterio Rector de Cátedra):} Tal lo explicitado en clase, no se solicita la descripción genérica del sistema controlado sino la identificación y descripción de su estructura. En definitiva, \textit{«encontrar»} la totalidad de los contenidos y conceptos trabajados y estudiados desde el dominio de la teoría de control.
+  }
+}
+
+\newpage
+
+% ============================================================================
+% ÍNDICE GENERAL
+% ============================================================================
+\tableofcontents
+\newpage
+
+% ============================================================================
+% CONTENIDO FORMAL
+% ============================================================================
+\section{Introducción}
+La principal problemática operacional en la infraestructura de computación en la nube (\textit{Cloud Computing}), centros de datos masivos y entornos de alto rendimiento (HPC) reside en el consumo energético, la generación térmica y la utilización eficiente de los recursos de hardware. En estos entornos, los servidores se encuentran expuestos a cargas de trabajo altamente estocásticas y variables: el volumen de peticiones fluctúa de manera continua según los ciclos diurnos de actividad, promociones comerciales o picos repentinos de demanda externa.
+
+Mantener los procesadores operando de forma continua a su frecuencia de reloj máxima es energéticamente prohibitivo e incrementa exponencialmente la probabilidad de falla por fatiga electromecánica y estrés térmico del silicio. Por otro lado, la técnica clásica de \textbf{escalado horizontal} (encendido y apagado de servidores físicos o máquinas virtuales mediante balanceadores de carga) adolece de una inercia temporal considerable: inicializar una nueva instancia, cargar el sistema operativo y desplegar la pila de servicios insume habitualmente entre 30 y 120 segundos. Frente a una perturbación impulsiva de tráfico, ese lapso de demora conduce de forma indefectible a la saturación de los servidores activos, degradando severamente la calidad de servicio (QoS) y violando los acuerdos de nivel de servicio (SLA).
+
+Como alternativa y complemento de respuesta ultrarrápida, los microprocesadores contemporáneos incorporan el mecanismo de \textbf{Escalado Dinámico de Voltaje y Frecuencia (DVFS - Dynamic Voltage and Frequency Scaling)}. DVFS permite reajustar en tiempo de ejecución, en el orden de microsegundos a milisegundos, tanto la frecuencia de reloj del procesador (en GHz) como la tensión de alimentación de los núcleos ($V_{\text{core}}$). Mediante la modulación de estados de desempeño (P-States, normalizados en la especificación ACPI y tecnologías propietarias como Intel Speed Shift), es posible adaptar la capacidad de procesamiento de silicio al flujo instantáneo de trabajo.
+
+El presente trabajo aborda el diseño, modelado, formalización y simulación de un \textbf{Sistema de Control de Lazo Cerrado} aplicado a la administración de utilización de CPU mediante DVFS. A través de los fundamentos canónicos de la Teoría de Control, se demuestra cómo una arquitectura de realimentación negativa con ley PID digital y banda muerta permite gobernar de manera estable y precisa el uso del procesador frente a perturbaciones extremas de tráfico externo (DoS) y contingencias térmicas de hardware (Thermal Throttling).
+
+\section{Objetivos del Sistema de Control}
+\subsection{Objetivo Principal}
+Mantener regulado de manera automática, estable y robusta el porcentaje de utilización promedio de la CPU en un \textbf{setpoint nominal del 75.0\%} (correspondiente a una tensión eléctrica normalizada de \textbf{3.75 V}), garantizando una reserva dinámica de capacidad del 25.0\% para digerir oscilaciones de demanda sin experimentar saturación ni pérdida de paquetes.
+
+\subsection{Objetivos Específicos}
+\begin{itemize}
+  \item \textbf{Mitigación de Perturbaciones Externas Severas:} Neutralizar de forma ágil la saturación originada por ataques de Denegación de Servicio (DoS), acelerando la frecuencia del procesador mediante el actuador DVFS hasta la cota Turbo Boost (3.60 GHz).
+  \item \textbf{Protección Activa de Silicio y Contingencia Térmica:} Responder de forma físicamente compatible ante contingencias de refrigeración (Thermal Throttling a $T \ge 90^\circ\text{C}$), respetando las restricciones de protección de hardware impuestas por la señal PROCHOT\# y evitando la destrucción térmica del encapsulado.
+  \item \textbf{Erradicación del Fenómeno de Chattering:} Incorporar una \textbf{banda muerta de tolerancia de $\pm 5.0\%$} en la ley de control, impidiendo que el ruido blanco y las fluctuaciones estocásticas ordinarias de tráfico conmuten continuamente los multiplicadores de frecuencia del PLL (Phase-Locked Loop) y reguladores de tensión.
+  \item \textbf{Garantía de Acuerdos de Nivel de Servicio (SLA):} Asegurar que el uso de CPU no sobrepase de forma sostenida el umbral crítico de falla del 85.0\%, salvaguardando los tiempos de respuesta y la experiencia del usuario.
+\end{itemize}
+
+\newpage
+
+\section{Alcance y Definición Estructural del Sistema}
+\subsection{Contexto Tecnológico y Hardware de Referencia}
+El sistema modelado se encuadra en la arquitectura física de un servidor de cómputo en rack dentro de un centro de datos corporativo. Siguiendo las directivas de cátedra respecto a la selección de sistemas reales existentes en el mercado, se adopta como modelo de referencia un servidor x86\_64 multinúcleo con procesador \textbf{Intel Core / Xeon de 64 bits con tecnología DVFS / Speed Shift}.
+
+El microprocesador cuenta con un rango de frecuencia de operación continua entre \textbf{1.20 GHz} y \textbf{3.60 GHz}, con una frecuencia base nominal de \textbf{2.40 GHz}. El umbral seguro de temperatura de juntura de silicio ($T_j$) se especifica en $90^\circ\text{C}$, ingresando en modo de protección física obligatoria si la temperatura alcanza o supera dicho valor.
+
+\subsection{Puntos de Interconexión con el Mundo Exterior}
+Los puntos de interconexión física y funcional que vinculan el sistema bajo control con su entorno operacional son:
+\begin{itemize}
+  \item \textbf{Canal de Comunicaciones de Red (NIC / Interfaz Ethernet):} Ingreso de solicitudes legítimas y tráfico de ataques DoS ($P_1$).
+  \item \textbf{Módulo Regulador de Voltaje (VRM) y Alimentación Eléctrica:} Línea de 12 V DC que alimenta la tensión de núcleo ($V_{\text{core}}$ de 0.85 a 1.35 V).
+  \item \textbf{Frontera de Disipación Térmica:} Interfaz mecánica entre el dispersor térmico integrado (IHS) y el flujo de aire del centro de datos ($P_2$).
+  \item \textbf{Buses de Instrumentación y Telemetría Industrial:} Bus I2C/SMBus, contadores MSR y DAC analógico MCP4725 para realimentación hacia el sumador.
+\end{itemize}
+
+\subsection{Diagrama de Bloques y Elementos del Sistema}
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=0.92\textwidth]{fig_bloques.png}
+  \caption{Diagrama de bloques funcional del sistema de control en lazo cerrado para CPU con actuador DVFS, conversión de instrumentación y canales de perturbación.}
+  \label{fig:bloques}
+\end{figure}
+
+Los elementos del lazo cerrado corresponden a los bloques funcionales clásicos de la Teoría de Control:
+\begin{itemize}
+  \item \textbf{Entrada / Setpoint ($\theta_i$):} Tensión analógica de consigna de \textbf{3.75 V} (75.0\% de uso de CPU).
+  \item \textbf{Punto Suma ($\Sigma$):} Computa analógicamente la señal de error: $e(t) = \theta_i - f(t)$.
+  \item \textbf{Conversor ADC:} ADC de 10 bits ($0-5\text{ V}$, resolución $4.88\text{ mV}$), cuantiza el error a $e(k)$.
+  \item \textbf{Controlador Digital PID ($G_c$):} Algoritmo PID con banda muerta ($\pm 5.0\%$) y corte anti-windup.
+  \item \textbf{Actuador DVFS:} PLL y VRM modulando la frecuencia $f_{\text{cpu}}$ entre 1.20 y 3.60 GHz.
+  \item \textbf{Planta / Proceso ($G_p$):} Procesador multinúcleo con función de transferencia $G_p(s) = \frac{K}{\tau s + 1}$.
+  \item \textbf{Perturbaciones ($P_1, P_2$):} Ataques DoS externos ($P_1$) y contingencia térmica por estrangulamiento ($P_2$).
+  \item \textbf{Transductor de Realimentación ($H$):} Contadores MSR y DAC MCP4725 con ganancia $H = 0.05\text{ V/\%}$, generando $f(t)$.
+\end{itemize}
+
+\subsection{Carga del Sistema y Acuerdos de Nivel de Servicio (SLA / QoS)}
+La carga del sistema corresponde a la demanda computacional impuesta por el flujo de solicitudes de usuarios ($R(t)$, en peticiones por segundo). La calidad de servicio (QoS) se formaliza exigiendo tiempos de latencia inferiores a 15 milisegundos por solicitud y disponibilidad del 99.99\%. Si la tasa de CPU excede el 85.0\% de forma persistente, las colas de hilos de ejecución crecen hiperbólicamente produciendo timeouts.
+
+\subsection{Transferencias del Sistema}
+\begin{itemize}
+  \item \textbf{Transferencia del Proceso ($G_p$):} Relación estática instantánea:
+  \begin{equation}
+    y(t) = \min\left(100\%, \frac{R(t)}{f_{\text{cpu}}(t) \cdot K_{\text{cap}} \cdot \eta(t)} \times 100\right)
+  \end{equation}
+  con $K_{\text{cap}} = 2500\text{ req/s por GHz}$ y $\eta(t) = 0.60$ si $T \ge 90^\circ\text{C}$. En el dominio transformado de Laplace, la inercia térmica y buffers se formalizan como planta de primer orden:
+  \begin{equation}
+    G_p(s) = \frac{K}{\tau s + 1}
+  \end{equation}
+  \item \textbf{Transferencia del Controlador ($G_c$):} Algoritmo discreto PID con banda muerta:
+  \begin{equation}
+    u(k) = \begin{cases}
+      0 & \text{si } |e(k)| \le 5.0\% \\
+      K_p \frac{e(k)}{100} + K_i \frac{\sum e(k) \Delta t}{100} + K_d \frac{e(k) - e(k-1)}{100 \Delta t} & \text{si } |e(k)| > 5.0\%
+    \end{cases}
+  \end{equation}
+  \item \textbf{Transferencia de Realimentación ($H$):}
+  \begin{equation}
+    H = \frac{5.0\text{ V}}{100\%} = 0.05\text{ V/\%} \implies f(t) = H \cdot y(t)
+  \end{equation}
+\end{itemize}
+
+\subsection{Variable a Controlar y Normalización Eléctrica [0V a 5V]}
+La variable controlada $y(t)$ es el porcentaje de uso de CPU $[0\%, 100\%]$, mapeado a la escala normalizada de tensión industrial de 0.0 V a 5.0 V:
+
+\begin{table}[htbp]
+  \centering
+  \caption{Mapeo normalizado de magnitudes físicas a tensión eléctrica industrial.}
+  \begin{tabular}{lccl}
+    \toprule
+    \textbf{Condición Operativa de CPU} & \textbf{Uso Porcentual} & \textbf{Tensión Eléctrica} & \textbf{Interpretación de Control} \\
+    \midrule
+    Carga Nula / Reposo & 0.0 \% & 0.00 V & Subutilización Severa \\
+    Banda de Tolerancia Inferior & 70.0 \% & 3.50 V & Límite Inferior de Zona Normal \\
+    \textbf{Setpoint Nominal Deseado} & \textbf{75.0 \%} & \textbf{3.75 V} & \textbf{Punto de Consigna ($\theta_i$)} \\
+    Banda de Tolerancia Superior & 80.0 \% & 4.00 V & Límite Superior de Zona Normal \\
+    Umbral Crítico de Pre-falla & 85.0 \% & 4.25 V & Alerta de Sobrecarga \\
+    Saturación Máxima de Hardware & 100.0 \% & 5.00 V & Saturación de Planta \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+\subsection{Relación de Solidaridad Matemática y Frecuencia de Reloj}
+A la frecuencia base de 2.40 GHz y 100\% de CPU, la máquina evacúa 6000 req/s. La constante de solidaridad resulta:
+\begin{equation}
+  K_{\text{cap}} = \frac{6000\text{ req/s}}{2.40\text{ GHz}} = 2500\text{ req/s por GHz}
+\end{equation}
+
+\subsection{Señal de Entrada (Setpoint de Referencia)}
+La señal $\theta_i$ es una función escalón de amplitud constante de 3.75 V (75.0\% de CPU). Asegura un balance óptimo entre rendimiento y margen dinámico de reserva del 25.0\%.
+
+\subsection{Ley de Control: PID Digital con Banda Muerta}
+\begin{itemize}
+  \item \textbf{Acción Proporcional ($K_p = 0.45$):} Corrección instantánea acelerando el ajuste de frecuencia.
+  \item \textbf{Acción Integral ($K_i = 0.08$ con Anti-Windup):} Anulación exacta de error estacionario ($e_{\text{ss}} \to 0$) con corte en $[-25.0, +25.0]$.
+  \item \textbf{Acción Derivativa ($K_d = 0.25$):} Anticipación fundamental frente a la pendiente súbita de ataques DoS.
+  \item \textbf{Banda Muerta ($\pm 5.0\%$):} Supresión de conmutaciones innecesarias del PLL en el rango de 70\% a 80\%.
+\end{itemize}
+
+\subsection{Señales de Error y Realimentación}
+Punto suma: $e(t) = \theta_i - f(t)$. Dado que la ganancia de planta es negativa ($K_g = \frac{\partial y}{\partial f} < 0$), el controlador compatibiliza los signos de modo tal que un error positivo de sobrecarga ($f(t) > \theta_i$) induzca una acción correctiva $u(k) > 0$ que aumente la frecuencia de CPU.
+
+\subsection{Transductores e Instrumentación}
+\begin{itemize}
+  \item \textbf{Contadores MSR de Silicio (Intel APERF / MPERF):} Registros IA32\_APERF e IA32\_MPERF a nivel microcódigo.
+  \item \textbf{Sensor Térmico DTS:} Diodo térmico on-die con resolución de $1^\circ\text{C}$ y disparo de señal de hardware PROCHOT\# a $90^\circ\text{C}$.
+  \item \textbf{DAC MCP4725:} Conversor de 12 bits con bus I2C y ganancia de escala $H = 0.05\text{ V/\%}$.
+\end{itemize}
+
+\subsection{Características y Tipo de Error}
+\begin{itemize}
+  \item \textbf{Zona Normal (Banda Muerta, $|e| \le 5.0\%$):} Operación óptima (70\% a 80\%), $u(t) = 0$.
+  \item \textbf{Zona Moderada ($5.0\% < |e| \le 10.0\%$):} Corrección suave del lazo.
+  \item \textbf{Zona Enérgica ($|e| > 10.0\%$):} Intervención con máxima pendiente de las ramas proporcional y derivativa.
+  \item \textbf{Zona Crítica ($y > 85.0\%$):} Emisión de alerta de pre-falla de SLA.
+\end{itemize}
+
+\subsection{Estabilidad y Saturación del Actuador}
+El sistema exhibe estabilidad asintótica local en régimen normal. Ante perturbaciones masivas, el actuador satura en sus cotas físicas (3.60 GHz en modo Turbo o 2.60 GHz durante estrangulamiento térmico), abriendo temporalmente el lazo. Este reconocimiento explícito de las limitaciones físicas del silicio fundamenta el criterio ingenieril.
+
+\subsection{Perturbaciones Externas e Internas}
+\begin{itemize}
+  \item \textbf{Perturbación Externa $P_1$ (Ataques DoS):} Picos de $+4500\text{ req/s}$ en $t \in [80, 90]\text{ s}$ y $t \in [200, 210]\text{ s}$.
+  \item \textbf{Perturbación Interna $P_2$ (Thermal Throttling):} Recalentamiento a $95^\circ\text{C}$ en $t \in [140, 160]\text{ s}$, disparando degradación del 40\% y techo de 2.60 GHz.
+  \item \textbf{Otras perturbaciones:} Bucles de espera activa (busy-waiting), acumulación de polvo en ventiladores y envejecimiento de pasta térmica.
+\end{itemize}
+
+\subsection{Características de la Respuesta}
+\begin{itemize}
+  \item \textbf{Régimen Permanente:} Media de uso en 75.26\% ($\sigma = 3.46\%$) con error estacionario medio de 0.26\%.
+  \item \textbf{Régimen Transitorio:} Tiempo de retorno controlado post-DoS de 16 a 20 segundos sin sobrepasos inestables.
+\end{itemize}
+
+\subsection{Señales Analógicas vs. Digitales / Tiempo de Escaneo}
+El período de muestreo se fija en $\Delta t = 1.0\text{ s}$, balanceando el filtrado estadístico del kernel con la reactividad del lazo de control.
+
+\newpage
+
+\section{Descripción, Desarrollo y Fundamentación de la Propuesta}
+\subsection{Parámetros de Simulación y Condiciones de Ensayo}
+\begin{table}[htbp]
+  \centering
+  \caption{Parámetros formales de simulación del lazo cerrado de control.}
+  \begin{tabular}{lccl}
+    \toprule
+    \textbf{Parámetro} & \textbf{Símbolo} & \textbf{Valor} & \textbf{Unidad / Justificación Física} \\
+    \midrule
+    Duración de Simulación & $T_{\text{total}}$ & 300 & Ciclos de scan (segundos) \\
+    Período de Muestreo & $\Delta t$ & 1.0 & Segundo por ciclo \\
+    Fondo de Escala & $V_{\text{max}}$ & 5.0 & Voltios (0 V = 0\%, 5 V = 100\%) \\
+    Setpoint de CPU & $\theta_i$ & 75.0 \% & Consigna nominal de trabajo (3.75 V) \\
+    Banda Muerta & $\Delta e_{\text{db}}$ & $\pm 5.0\%$ & Supresión de chattering (70\% a 80\%) \\
+    Frecuencia Mínima & $f_{\text{min}}$ & 1.20 & GHz (Estado de bajo consumo) \\
+    Frecuencia Base & $f_{\text{base}}$ & 2.40 & GHz (Frecuencia nominal de arranque) \\
+    Frecuencia Máxima Turbo & $f_{\text{max}}$ & 3.60 & GHz (Tope máximo de silicio) \\
+    Factor de Capacidad & $K_{\text{cap}}$ & 2500.0 & req/s evacuadas por cada GHz \\
+    Ganancia Proporcional & $K_p$ & 0.45 & Corrección inmediata ante error \\
+    Ganancia Integral & $K_i$ & 0.08 & Anulación de error estacionario \\
+    Ganancia Derivativa & $K_d$ & 0.25 & Anticipación dinámica a picos DoS \\
+    Umbral Térmico & $T_{\text{crit}}$ & 90.0 & $^\circ\text{C}$ (Disparo de señal PROCHOT\#) \\
+    Degradación por Throttling & $\eta_{\text{th}}$ & 0.60 & Reducción al 60\% de capacidad \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+\subsection{Tablero de Control: Análisis Cronológico Segundo a Segundo}
+A continuación se presentan los fragmentos del registro cronológico (\texttt{tablero\_control.txt}):
+
+\subsubsection*{Fase 1: Régimen Normal Inicial (Segundos 76 a 79)}
+\begin{lstlisting}
+[Seg 076] | CPU:  79.8% (3.99V) | Error:  +4.8% | Req: 4787 req/s | Temp: 38.9°C | DVFS: 2.40 GHz | u(t): +0.000 | [NORMAL]
+[Seg 077] | CPU:  76.7% (3.84V) | Error:  +1.7% | Req: 4604 req/s | Temp: 40.8°C | DVFS: 2.40 GHz | u(t): +0.000 | [NORMAL]
+[Seg 078] | CPU:  77.1% (3.86V) | Error:  +2.1% | Req: 4626 req/s | Temp: 40.1°C | DVFS: 2.40 GHz | u(t): +0.000 | [NORMAL]
+[Seg 079] | CPU:  79.2% (3.96V) | Error:  +4.2% | Req: 4752 req/s | Temp: 38.8°C | DVFS: 2.40 GHz | u(t): +0.000 | [NORMAL]
+\end{lstlisting}
+
+\subsubsection*{Fase 2: Irrupción del Primer Ataque DoS (Segundos 80 a 91)}
+\begin{lstlisting}
+[Seg 080] | CPU: 100.0% (5.00V) | Error: +25.0% | Req: 8725 req/s | Temp: 38.9°C | DVFS: 2.58 GHz | u(t): +0.184 | [ALERTA SOBRECARGA]
+[Seg 081] | CPU: 100.0% (5.00V) | Error: +25.0% | Req: 8892 req/s | Temp: 41.4°C | DVFS: 2.71 GHz | u(t): +0.133 | [ALERTA SOBRECARGA]
+[Seg 082] | CPU: 100.0% (5.00V) | Error: +25.0% | Req: 9108 req/s | Temp: 39.5°C | DVFS: 2.84 GHz | u(t): +0.133 | [ALERTA SOBRECARGA]
+[Seg 083] | CPU: 100.0% (5.00V) | Error: +25.0% | Req: 9202 req/s | Temp: 38.9°C | DVFS: 2.97 GHz | u(t): +0.133 | [ALERTA SOBRECARGA]
+[Seg 084] | CPU: 100.0% (5.00V) | Error: +25.0% | Req: 9209 req/s | Temp: 40.1°C | DVFS: 3.10 GHz | u(t): +0.133 | [ALERTA SOBRECARGA]
+[Seg 085] | CPU: 100.0% (5.00V) | Error: +25.0% | Req: 8839 req/s | Temp: 40.6°C | DVFS: 3.23 GHz | u(t): +0.133 | [ALERTA SOBRECARGA]
+[Seg 086] | CPU: 100.0% (5.00V) | Error: +25.0% | Req: 9283 req/s | Temp: 39.0°C | DVFS: 3.36 GHz | u(t): +0.133 | [ALERTA SOBRECARGA]
+[Seg 087] | CPU: 100.0% (5.00V) | Error: +25.0% | Req: 8807 req/s | Temp: 41.1°C | DVFS: 3.49 GHz | u(t): +0.133 | [ALERTA SOBRECARGA]
+[Seg 088] | CPU: 100.0% (5.00V) | Error: +25.0% | Req: 9210 req/s | Temp: 40.6°C | DVFS: 3.60 GHz | u(t): +0.133 | [ALERTA SOBRECARGA]
+[Seg 089] | CPU: 100.0% (5.00V) | Error: +25.0% | Req: 9278 req/s | Temp: 39.0°C | DVFS: 3.60 GHz | u(t): +0.133 | [ALERTA SOBRECARGA]
+[Seg 090] | CPU:  97.0% (4.85V) | Error: +22.0% | Req: 8728 req/s | Temp: 39.3°C | DVFS: 3.60 GHz | u(t): +0.111 | [ALERTA SOBRECARGA]
+[Seg 091] | CPU:  46.4% (2.32V) | Error: -28.6% | Req: 4173 req/s | Temp: 40.9°C | DVFS: 3.34 GHz | u(t): -0.258 | [SUBUTILIZADO (AHORRO)]
+\end{lstlisting}
+
+\subsubsection*{Fase 3: Recuperación Post-Ataque DoS (Segundos 108 a 112)}
+\begin{lstlisting}
+[Seg 108] | CPU:  73.2% (3.66V) | Error:  -1.8% | Req: 4393 req/s | Temp: 39.8°C | DVFS: 2.40 GHz | u(t): +0.000 | [NORMAL]
+[Seg 109] | CPU:  69.2% (3.46V) | Error:  -5.8% | Req: 4152 req/s | Temp: 39.3°C | DVFS: 2.34 GHz | u(t): -0.056 | [SUBUTILIZADO (AHORRO)]
+[Seg 110] | CPU:  72.5% (3.63V) | Error:  -2.5% | Req: 4242 req/s | Temp: 41.1°C | DVFS: 2.34 GHz | u(t): +0.000 | [NORMAL]
+[Seg 111] | CPU:  79.0% (3.95V) | Error:  +4.0% | Req: 4623 req/s | Temp: 40.5°C | DVFS: 2.34 GHz | u(t): +0.000 | [NORMAL]
+[Seg 112] | CPU:  72.9% (3.65V) | Error:  -2.1% | Req: 4267 req/s | Temp: 39.0°C | DVFS: 2.34 GHz | u(t): +0.000 | [NORMAL]
+\end{lstlisting}
+
+\subsubsection*{Fase 4: Contingencia Térmica y Thermal Throttling (Segundos 137 a 164)}
+\begin{lstlisting}
+[Seg 137] | CPU:  71.3% (3.56V) | Error:  -3.7% | Req: 4203 req/s | Temp: 40.0°C | DVFS: 2.36 GHz | u(t): +0.000 | [NORMAL]
+[Seg 138] | CPU:  72.1% (3.60V) | Error:  -2.9% | Req: 4251 req/s | Temp: 41.3°C | DVFS: 2.36 GHz | u(t): +0.000 | [NORMAL]
+[Seg 139] | CPU:  69.8% (3.49V) | Error:  -5.2% | Req: 4116 req/s | Temp: 41.2°C | DVFS: 2.32 GHz | u(t): -0.041 | [SUBUTILIZADO (AHORRO)]
+[Seg 140] | CPU: 100.0% (5.00V) | Error: +25.0% | Req: 4370 req/s | Temp: 95.0°C | DVFS: 2.52 GHz | u(t): +0.196 | [CRÍTICO (THROTTLING)]
+[Seg 141] | CPU: 100.0% (5.00V) | Error: +25.0% | Req: 4517 req/s | Temp: 95.4°C | DVFS: 2.60 GHz | u(t): +0.133 | [CRÍTICO (THROTTLING)]
+...
+[Seg 158] | CPU: 100.0% (5.00V) | Error: +25.0% | Req: 4538 req/s | Temp: 94.8°C | DVFS: 2.60 GHz | u(t): +0.133 | [CRÍTICO (THROTTLING)]
+[Seg 159] | CPU: 100.0% (5.00V) | Error: +25.0% | Req: 4329 req/s | Temp: 95.7°C | DVFS: 2.60 GHz | u(t): +0.133 | [CRÍTICO (THROTTLING)]
+[Seg 160] | CPU: 100.0% (5.00V) | Error: +25.0% | Req: 4694 req/s | Temp: 95.3°C | DVFS: 2.60 GHz | u(t): +0.133 | [CRÍTICO (THROTTLING)]
+[Seg 161] | CPU:  64.3% (3.22V) | Error: -10.7% | Req: 4180 req/s | Temp: 38.7°C | DVFS: 2.47 GHz | u(t): -0.126 | [SUBUTILIZADO (AHORRO)]
+[Seg 162] | CPU:  74.5% (3.72V) | Error:  -0.5% | Req: 4600 req/s | Temp: 39.9°C | DVFS: 2.47 GHz | u(t): +0.000 | [NORMAL]
+[Seg 163] | CPU:  75.1% (3.76V) | Error:  +0.1% | Req: 4640 req/s | Temp: 40.4°C | DVFS: 2.47 GHz | u(t): +0.000 | [NORMAL]
+[Seg 164] | CPU:  74.1% (3.71V) | Error:  -0.9% | Req: 4576 req/s | Temp: 39.8°C | DVFS: 2.47 GHz | u(t): +0.000 | [NORMAL]
+\end{lstlisting}
+
+\subsection{Análisis de Curvas y Gráficos Formales}
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=0.95\textwidth]{simulacion_cpu.png}
+  \caption{Registro temporal de simulación (300 segundos). Gráfico superior: \% CPU con zonas de tolerancia. Gráfico medio: Perturbaciones de tráfico DoS y temperatura. Gráfico inferior: Actuación DVFS.}
+  \label{fig:simulacion}
+\end{figure}
+
+El análisis cuantitativo de los registros ratifica el éxito del diseño:
+\begin{itemize}
+  \item \textbf{Eficacia en Régimen Ordinario:} Durante el régimen normal, la CPU permaneció el \textbf{83.8\% del tiempo} dentro de la banda de tolerancia ($\pm 5.0\%$), con una media de \textbf{75.26\%} y un error estacionario residual de apenas \textbf{0.26\%}.
+  \item \textbf{Ahorro Energético Comprobado:} De los 185 ciclos de régimen ordinario, el actuador solo intervino en 30 ciclos (16.2\% de intervenciones); en el 83.8\% de los ciclos el sistema operó con $u(t) = 0$, demostrando que la banda muerta suprime el desgaste de hardware.
+\end{itemize}
+
+\subsection{Vistas de Zoom a Eventos de Perturbación}
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=0.92\textwidth]{fig_zoom_dos.png}
+  \caption{Detalle del primer ataque DoS ($t = 70$ a $125\text{ s}$). Obsérvese la aceleración en rampa del actuador DVFS hasta 3.60 GHz y la recuperación controlada hacia $t = 110\text{ s}$.}
+  \label{fig:zoom_dos}
+\end{figure}
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=0.92\textwidth]{fig_zoom_throttling.png}
+  \caption{Detalle de la contingencia térmica ($t = 130$ a $175\text{ s}$). Nótese la saturación del actuador en el límite de contingencia (2.60 GHz) y la inmediata normalización al cesar el recalentamiento.}
+  \label{fig:zoom_throt}
+\end{figure}
+
+\subsection{Aplicativo Interactivo en Tiempo Real con Streamlit}
+Dando estricto cumplimiento al requerimiento de cátedra de incorporar un programa en lenguaje de alto nivel para verificar en tiempo real la funcionalidad del lazo, se desarrolló el aplicativo \texttt{app.py} mediante el framework \textbf{Streamlit}. Permite ajustar interactivamente setpoint, ganancias PID, banda muerta y simular contingencias térmicas y DoS.
+
+\newpage
+
+\section{Conclusión y Criterio Ingenieril}
+El desarrollo de este Trabajo Práctico Integrador permitió diseñar, modelar y contrastar experimentalmente un sistema de control de lazo cerrado aplicado a una tecnología real de vanguardia en centros de datos: la administración dinámica de CPU mediante DVFS.
+
+La aplicación de los conceptos canónicos de la Teoría de Control permitió arribar a las siguientes conclusiones ingenieriles:
+\begin{itemize}
+  \item \textbf{Indispensabilidad del Lazo Cerrado:} Siendo la demanda de usuarios y las fallas de refrigeración fenómenos estrictamente estocásticos y no anticipables, un sistema en lazo abierto resultaría incapaz de evitar el colapso del procesador o la degradación de los servicios.
+  \item \textbf{Eficacia de la Banda Muerta:} La inclusión de una zona muerta de tolerancia ($\pm 5.0\%$) demostró ser una solución de compromiso óptima: amortigua las micro-fluctuaciones estocásticas de tráfico, reduce en más del 83\% las intervenciones del actuador y suprime el desgaste del silicio sin sacrificar la estabilidad.
+  \item \textbf{Saturación Física vs. Control Teórico:} Ningún controlador puede violar las leyes de conservación de energía y capacidad de silicio. Durante el Thermal Throttling, la restricción de hardware en 2.60 GHz satura el actuador. En la práctica profesional, el lazo de control debe complementarse con sistemas de monitoreo de segundo nivel que redirijan tráfico en la capa de red si la saturación se prolonga.
+  \item \textbf{Sinergia con el Escalado Horizontal:} DVFS no compite con el balanceo horizontal entre servidores, sino que constituye su primer anillo de defensa: actúa en escalas de milisegundos a segundos para absorber el choque inicial de un ataque DoS, otorgando el tiempo necesario para que orquestadores como Kubernetes enciendan nuevos nodos de servidores.
+\end{itemize}
+
+\section{Consideraciones Especiales}
+\subsection{Eficiencia Energética y Ley de Potencia Cúbica}
+La potencia dinámica consumida por un procesador CMOS responde a la relación física:
+\begin{equation}
+  P_{\text{dinamica}} = C \cdot (V_{\text{core}})^2 \cdot f_{\text{cpu}}
+\end{equation}
+Dado que la tensión de núcleo se escala concomitantemente con la frecuencia ($V \propto f$), la potencia disipada escala de forma aproximadamente \textbf{cúbica con la frecuencia} ($P \propto f^3$). Reducir la frecuencia un 20\% en momentos de baja demanda permite recortar el consumo eléctrico en casi un 45\%, demostrando el impacto ecológico y financiero masivo del lazo cerrado en centros de cómputo.
+
+\subsection{Ciberseguridad y Resiliencia Activa}
+Desde la perspectiva de la seguridad informática, el lazo de control actúa como una línea de defensa activa ante ataques DoS/DDoS. La acción derivativa ($K_d$) detecta la tasa de variación instantánea del error, llevando de inmediato la CPU a Turbo Boost antes de que se desborden las colas del kernel, preservando la operatividad del sistema operativo mientras las defensas perimetrales (WAF/Firewalls) filtran el ataque.
+
+\newpage
+
+\section{Bibliografía y Referencias Técnicas}
+\subsection{Bibliografía Académica de Teoría de Control}
+\begin{itemize}
+  \item \textbf{Ogata, Katsuhiko.} \textit{Ingeniería de Control Moderna}. 5ta Edición, Pearson Educación, Madrid, 2010.
+  \item \textbf{Kuo, Benjamin C.} \textit{Sistemas de Control Automático}. 7ma Edición, Prentice Hall Hispanoamericana, México, 1996.
+  \item \textbf{Áström, Karl J. \& Hägglund, Tore.} \textit{Advanced PID Control}. ISA - The Instrumentation, Systems, and Automation Society, 2006.
+  \item \textbf{Civale, Omar O.} \textit{Material de Cátedra y Apuntes Teóricos de Teoría de Control y Tecnologías de Automatización}. UTN FRBA, 2024–2026.
+\end{itemize}
+
+\subsection{Hojas de Datos (Datasheets) y Estándares de Hardware}
+\begin{itemize}
+  \item \textbf{Microchip Technology Inc.} \textit{MCP4725: 12-Bit Digital-to-Analog Converter with EEPROM Memory in SOT-23-6}. Datasheet DS22039D, 2009.
+  \item \textbf{Intel Corporation.} \textit{Intel® 64 and IA-32 Architectures Software Developer’s Manual. Volume 3B: System Programming Guide, Part 2}. Order Number 253669.
+  \item \textbf{Unified EFI Forum (UEFI).} \textit{Advanced Configuration and Power Interface (ACPI) Specification}. Release 6.5, 2022.
+  \item \textbf{Texas Instruments.} \textit{LM2907/LM2917 Tachometer Speed Switch / Frequency to Voltage Converter}. Datasheet SNOSAC2C, 2013.
+\end{itemize}
+
+\subsection{Papers Científicos sobre DVFS y Control en Servidores}
+\begin{itemize}
+  \item \textbf{Lefurgy, C., Wang, X., \& Ware, M.} \textit{"Server-Level Power Control with Peak Power Tracking"}. IEEE Transactions on Computers, Vol. 57, No. 1, pp. 26-39, 2008.
+  \item \textbf{Hellerstein, J. L., Diao, Y., Parekh, S., \& Tilbury, D. M.} \textit{Feedback Control of Computing Systems}. John Wiley \& Sons, 2004.
+  \item \textbf{Horvath, T., \& Skadron, K.} \textit{"Multi-Mode Energy Management for Multi-Tier Web Servers"}. Proceedings of PACT, 2008.
+\end{itemize}
+
+\subsection{Repositorio Oficial de Código Fuente y Artefactos}
+\begin{center}
+  \noindent\fbox{
+    \parbox{0.92\textwidth}{
+      \begin{tabular}{p{0.65\textwidth}c}
+        \textbf{Repositorio Oficial del Proyecto en GitHub:} & \\
+        \url{https://github.com/GonzaloGarmon/TDLA} & \includegraphics[width=2.5cm]{qr_repo.png} \\
+        {\scriptsize Código fuente (\texttt{simulacion.py}), app (\texttt{app.py}), registros (\texttt{tablero\_control.txt}) y figuras.} & {\tiny Acceso al Repositorio}
+      \end{tabular}
+    }
+  }
+\end{center}
+
+\end{document}

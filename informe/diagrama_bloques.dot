@@ -1,0 +1,32 @@
+
+digraph G {
+  rankdir=LR; splines=ortho; nodesep=0.5; ranksep=0.45;
+  node [shape=box, style="rounded,filled", fillcolor="#eef3fb", color="#2b4c7e", fontname="Helvetica", fontsize=11];
+  edge [color="#2b4c7e", fontname="Helvetica", fontsize=9];
+  ref  [label="Entrada θi\n75 % ≙ 3,75 V", shape=box, fillcolor="#fff4e0"];
+  sum  [label="Σ\n(+ / −)", shape=circle, fillcolor="#ffffff", width=0.7, fixedsize=true];
+  adc  [label="ADC 10 bits\n(0–5 V)"];
+  ctl  [label="Controlador PID\n+ banda muerta ±5 %\n(Gc)"];
+  act  [label="Actuador DVFS\nP-states 1,2–3,6 GHz\n(PLL + VRM)"];
+  pla  [label="Proceso / Planta\nCPU multinúcleo\n(Gp)"];
+  out  [label="Salida\n% uso de CPU", shape=box, fillcolor="#e8f6ec"];
+  car  [label="Carga\nusuarios / tareas", shape=box, fillcolor="#e8f6ec"];
+  med  [label="Medición\ncontadores HW (MSR)\n+ μC"];
+  dac  [label="DAC 12 bits\nMCP4725\n(H = 0,05 V/%)"];
+  p1   [label="P1 externa\nAtaque DoS", shape=note, fillcolor="#f3e8ff"];
+  p2   [label="P2 interna\nThermal throttling", shape=note, fillcolor="#fde8ea"];
+
+  ref -> sum [label="θi"];
+  sum -> adc [label="e(t)"];
+  adc -> ctl [label="e[k]"];
+  ctl -> act [label="u[k] (ΔGHz)"];
+  act -> pla [label="f_cpu"];
+  pla -> out;
+  out -> car;
+  out -> med;
+  med -> dac [label="%CPU digital"];
+  dac -> sum [label="f(t) [V]", constraint=false];
+  p1 -> pla [style=dashed];
+  p2 -> pla [style=dashed];
+  {rank=same; p1; p2;}
+}

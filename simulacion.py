@@ -124,7 +124,7 @@ def ejecutar_simulacion(interactive_log: bool = False, delay: float = 0.0):
         " TABLERO DE CONTROL - SIMULACIÓN DE LAZO CERRADO DE CPU (DVFS)\n"
         f" Setpoint: {SETPOINT_CPU_PCT:.1f}% ({SETPOINT_VOLTS:.2f} V) | "
         f"Banda muerta: ±{MARGEN_TOLERANCIA_PCT:.1f}% | Kp={KP}, Ki={KI}, Kd={KD}\n"
-        "=" * 90
+        + "=" * 90
     )
     print(header)
     logs_output.append(header)
