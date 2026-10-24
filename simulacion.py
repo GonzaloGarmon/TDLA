@@ -95,7 +95,7 @@ def transductor_cpu_a_voltaje(porcentaje_cpu: float) -> float:
 # =============================================================================
 # 3. EJECUCIÓN PRINCIPAL CON TABLERO DE CONTROL SEGUNDO A SEGUNDO
 # =============================================================================
-def ejecutar_simulacion(delay: float = 1.0):
+def ejecutar_simulacion(delay: float = 1.0, modo_capturas: bool = False):
     tiempos = np.arange(TIEMPO_TOTAL)
     cpu_usage = np.zeros(TIEMPO_TOTAL)
     voltaje_medido = np.zeros(TIEMPO_TOTAL)
@@ -248,7 +248,42 @@ def ejecutar_simulacion(delay: float = 1.0):
         print(bloque_log)
         logs_output.append(bloque_log)
         
-        if delay > 0:
+        # Pausas interactivas si está en modo capturas
+        if modo_capturas:
+            if t == 2:
+                print("\n" + "=" * 88)
+                print(" 📸 >>> [PAUSA PARA CAPTURA 1 DE 3: RÉGIMEN NORMAL Y BANDA MUERTA (t = 2 seg)]")
+                print("         * Presiona 'Win + Shift + S' para recortar el bloque de arriba.")
+                print("         * Qué destacar: Error dentro de +/-5%, u(t)=0, reloj en 2.40 GHz sin chattering.")
+                print("         -> Presiona [ENTER] para continuar hasta la Captura 2 (Ataque DoS)...")
+                print("=" * 88)
+                try:
+                    input()
+                except Exception:
+                    pass
+            elif t == 82:
+                print("\n" + "=" * 88)
+                print(" 📸 >>> [PAUSA PARA CAPTURA 2 DE 3: ATAQUE DoS Y ACCIÓN DERIVATIVA (t = 82 seg)]")
+                print("         * Presiona 'Win + Shift + S' para recortar el bloque de arriba.")
+                print("         * Qué destacar: Peticiones a ~9000 req/s, fuerte aporte de Kd (+0.625) y subida a 3.60 GHz.")
+                print("         -> Presiona [ENTER] para continuar hasta la Captura 3 (Thermal Throttling)...")
+                print("=" * 88)
+                try:
+                    input()
+                except Exception:
+                    pass
+            elif t == 142:
+                print("\n" + "=" * 88)
+                print(" 📸 >>> [PAUSA PARA CAPTURA 3 DE 3: THERMAL THROTTLING Y SEGURIDAD (t = 142 seg)]")
+                print("         * Presiona 'Win + Shift + S' para recortar el bloque de arriba.")
+                print("         * Qué destacar: Temp en 95°C, PROCHOT# activado, capacidad al 60% y techo en 2.60 GHz.")
+                print("         -> Presiona [ENTER] para completar la simulación...")
+                print("=" * 88)
+                try:
+                    input()
+                except Exception:
+                    pass
+        elif delay > 0:
             time.sleep(delay)
             
     # Guardar en archivo
@@ -325,6 +360,7 @@ def generar_graficos(tiempos, cpu_usage, peticiones, temperatura, frecuencia_cpu
 
 
 if __name__ == "__main__":
+    modo_capturas = "--capturas" in sys.argv
     if "--instant" in sys.argv:
         velocidad = 0.0
     elif "--delay" in sys.argv:
@@ -333,27 +369,33 @@ if __name__ == "__main__":
             velocidad = float(sys.argv[idx + 1])
         except (ValueError, IndexError):
             velocidad = 1.0
+    elif modo_capturas:
+        velocidad = 0.05
     else:
         print("\n" + "=" * 70)
-        print(" SIMULADOR DE CONTROL DE CPU (DVFS) - SELECCIÓN DE VELOCIDAD")
+        print(" SIMULADOR DE CONTROL DE CPU (DVFS) - SELECCION DE MODO Y VELOCIDAD")
         print("=" * 70)
-        print(" [1] 1.0 seg / ciclo  --> Recomendado para mostrar y explicar en clase")
-        print(" [2] 0.5 seg / ciclo  --> Velocidad intermedia")
-        print(" [3] 0.1 seg / ciclo  --> Velocidad rapida")
-        print(" [4] Instantanea       --> Generar graficos y log de inmediato")
+        print(" [1] 1.0 seg / ciclo   --> Recomendado para mostrar y explicar en clase")
+        print(" [2] 0.5 seg / ciclo   --> Velocidad intermedia")
+        print(" [3] 0.1 seg / ciclo   --> Velocidad rapida")
+        print(" [4] Instantanea        --> Generar graficos y log de inmediato")
+        print(" [5] Modo Capturas Word --> Pausa automatica en t=2, t=82 y t=142 para capturas")
         print("=" * 70)
         
         try:
-            opcion = input("Selecciona una opcion (1-4) [Por defecto: 1]: ").strip()
+            opcion = input("Selecciona una opcion (1-5) [Por defecto: 1]: ").strip()
             if opcion == "2":
                 velocidad = 0.5
             elif opcion == "3":
                 velocidad = 0.1
             elif opcion == "4":
                 velocidad = 0.0
+            elif opcion == "5":
+                velocidad = 0.03
+                modo_capturas = True
             else:
                 velocidad = 1.0
         except (EOFError, KeyboardInterrupt):
             velocidad = 0.0
             
-    ejecutar_simulacion(delay=velocidad)
+    ejecutar_simulacion(delay=velocidad, modo_capturas=modo_capturas)
