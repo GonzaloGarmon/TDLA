@@ -264,8 +264,8 @@ El sistema exhibe estabilidad asintótica local en régimen normal. Ante perturb
   \item \textbf{Régimen Transitorio:} Tiempo de retorno controlado post-DoS gobernado por la constante $\tau = 4.0\text{ s}$ en 19 a 21 segundos sin sobrepasos inestables.
 \end{itemize}
 
-\subsection{Señales Analógicas vs. Digitales / Tiempo de Escaneo}
-El período de muestreo se fija en $\Delta t = 1.0\text{ s}$, balanceando el filtrado estadístico del kernel con la reactividad del lazo de control.
+\subsection{Señales Analógicas vs. Digitales / Tiempo de Escaneo y Equivalencia Temporal}
+El período de muestreo se fija en $\Delta t = 1.0\text{ s}$, balanceando el filtrado estadístico del kernel con la reactividad del lazo de control ($a = e^{-1/4} \approx 0.7788$ para $\tau = 4.0\text{ s}$). Cada paso discreto $t \to t+1$ de la simulación equivale estrictamente a \textbf{1.0 segundo físico real} del servidor ($t = 60 \iff 1\text{ minuto real}$; $T_{\text{total}} = 300 \iff 5\text{ minutos reales}$). En el simulador Tkinter, el modo nominal \textbf{1x (Tiempo Real 1:1)} avanza 1 paso cada $1000\text{ ms}$ reales, mientras que las velocidades \textbf{0.5x} y \textbf{2x--20x} solo ajustan la cadencia visual sin alterar $\Delta t = 1.0\text{ s}$.
 
 \newpage
 
@@ -380,16 +380,16 @@ El análisis cuantitativo de los registros ratifica el éxito del diseño:
   \label{fig:zoom_throt}
 \end{figure}
 
-\subsection{Aplicativo Interactivo en Tiempo Real con Streamlit}
-Dando estricto cumplimiento al requerimiento de cátedra de incorporar un programa en lenguaje de alto nivel para verificar en tiempo real la funcionalidad del lazo, se desarrolló el aplicativo \texttt{app.py} mediante el framework \textbf{Streamlit}.
+\subsection{Aplicativo Interactivo de Escritorio en Tiempo Real con Tkinter}
+Dando estricto cumplimiento al requerimiento de cátedra de incorporar un programa en lenguaje de alto nivel para verificar en tiempo real la funcionalidad del lazo, se desarrolló el aplicativo de escritorio \texttt{codigo/app.py} mediante \textbf{Tkinter} (biblioteca gráfica estándar de Python) con gráficos embebidos vía \textbf{Matplotlib} (\texttt{FigureCanvasTkAgg}).
 
-La interfaz gráfica web permite:
+La interfaz gráfica de escritorio permite:
 \begin{itemize}
-  \item \textbf{Simulación Continua e Indefinida:} Ejecución sin límite forzado a 300 segundos, permitiendo operar en tiempo real mientras el operador experimenta de forma continuada, con botones de control para iniciar (\texttt{▶️}), pausar (\texttt{⏸️}) y reiniciar (\texttt{🔄}).
-  \item \textbf{Inyección Flexible de Perturbaciones:} Configuración de ataques DoS y fallas térmicas mediante doble modalidad: inyección inmediata manual en vivo (interruptores de acción instantánea) o inyección programada por instante de inicio ($t_{\text{inicio}}$) y duración ($\Delta t$).
-  \item \textbf{Sintonización en Caliente de Parámetros:} Modificación interactiva del Setpoint (40\% a 90\%), banda muerta ($\pm 1\%$ a $\pm 10\%$) y ganancias PID ($K_p, K_i, K_d$) con respuesta inmediata de la planta en el siguiente ciclo de scan.
-  \item \textbf{Ventana Deslizante de Gráficos:} Selección de horizonte visual dinámico (últimos 100 s, 200 s, 300 s o historial acumulado completo).
-  \item \textbf{Telemetría y Exportación:} Registro sincrónico segundo a segundo descargable en formatos CSV y TXT para trazabilidad experimental.
+  \item \textbf{Sintonización en Caliente sin Reinicio:} Modificación interactiva del Setpoint (40\% a 90\%), banda muerta ($\pm 0\%$ a $\pm 10\%$), ganancias PID ($K_p, K_i, K_d$), límites DVFS y perturbaciones con efecto inmediato en el siguiente ciclo $t+1$ \textbf{sin reiniciar la simulación ni borrar el historial}, marcando los ajustes en el gráfico.
+  \item \textbf{Escala Temporal Real Explícita y Pausa:} Relación física explícita $1\text{ paso } (\Delta t) = 1.0\text{ segundo real}$ ($t = 300 \iff 5\text{ minutos reales}$), con reloj acumulado (\texttt{mm:ss}), modos \textit{Tiempo Real 1:1} (\texttt{1x}, $1000\text{ ms/paso}$), cámara lenta (\texttt{0.5x}) y acelerado (\texttt{2x} a \texttt{20x}) sin alterar $\Delta t = 1.0\text{ s}$ ni el factor ZOH ($a = 0.7788$), además de botones para iniciar, pausar, avanzar paso a paso ($+1\text{ s}$) y reiniciar.
+  \item \textbf{Inyección Flexible de Perturbaciones:} Activación manual inmediata en vivo (ataques DoS y falla térmica a 95°C) o ventanas programadas editables sin reiniciar.
+  \item \textbf{Múltiples Simulaciones Simultáneas y Comparativas:} Pestaña de \textit{Comparativa en Vivo (Lazo A vs. Lazo B)} bajo idénticas perturbaciones con tabla de métricas en tiempo real (error medio, porcentaje en banda, conmutaciones DVFS y potencia cúbica $f^3$), pestaña de \textit{Corridas Guardadas (Snapshots)} para superponer ensayos completos y soporte multi-ventana (\textit{Nueva Ventana}).
+  \item \textbf{Telemetría y Exportación:} Ventana deslizante configurable, tablero cronológico segundo a segundo y exportación a CSV y TXT.
 \end{itemize}
 
 \newpage
@@ -445,7 +445,7 @@ La protección térmica se desacopla en una estrategia de control en dos escalon
 En infraestructuras de Industria 4.0, el nodo bajo control funciona como un \textbf{Edge Gateway} receptor de flujos de carga masivos provenientes de miles de sensores remotos distribuidos. La capacidad del lazo cerrado para adaptar el reloj de la CPU en milisegundos asegura la absorción de ráfagas estocásticas de datagramas MQTT/CoAP sin saturar los búferes de red del kernel, garantizando una tasa de pérdida de paquetes nula (\textbf{Zero Packet Loss}) y el cumplimiento estricto de acuerdos de nivel de servicio (SLA).
 
 \subsection{Declaración sobre el Uso de Inteligencia Artificial Generativa (IAG)}
-Para la asistencia en la elaboración de este Trabajo Final Integrador se utilizaron modelos de Inteligencia Artificial Generativa (\textbf{Gemini} y \textbf{ChatGPT}) como herramientas de apoyo puntual. Su uso estuvo orientado principalmente a la maquetación del documento en LaTeX/Typst, la revisión de redacción técnica y la aceleración en la codificación de la interfaz gráfica en Streamlit y los scripts de graficación en Python (\texttt{matplotlib}). El aporte resultó valioso para agilizar la parte visual y de programación del simulador, permitiendo dedicar mayor tiempo al análisis del lazo de control. Sin embargo, se descartaron varias sugerencias iniciales de la IAG: entre ellas, formulaciones idealizadas que asumían estabilidad incondicional sin contemplar la saturación física del actuador DVFS (topes de $3.60\text{ GHz}$ y $2.60\text{ GHz}$ en \textit{throttling}), propuestas de sintonización PID que introducían \textit{chattering} y debieron recalibrarse manualmente con la banda muerta de $\pm 5\%$ y protección \textit{anti-windup}, así como descripciones genéricas de arquitectura \textit{cloud} que se apartaban del foco estructural pedido por la cátedra.
+Para la asistencia en la elaboración de este Trabajo Final Integrador se utilizaron modelos de Inteligencia Artificial Generativa (\textbf{Gemini} y \textbf{ChatGPT}) como herramientas de apoyo puntual. Su uso estuvo orientado principalmente a la maquetación del documento en LaTeX/Typst, la revisión de redacción técnica y la aceleración en la codificación de la interfaz gráfica de escritorio en Tkinter y los scripts de graficación en Python (\texttt{matplotlib}). El aporte resultó valioso para agilizar la parte visual y de programación del simulador, permitiendo dedicar mayor tiempo al análisis del lazo de control. Sin embargo, se descartaron varias sugerencias iniciales de la IAG: entre ellas, formulaciones idealizadas que asumían estabilidad incondicional sin contemplar la saturación física del actuador DVFS (topes de $3.60\text{ GHz}$ y $2.60\text{ GHz}$ en \textit{throttling}), propuestas de sintonización PID que introducían \textit{chattering} y debieron recalibrarse manualmente con la banda muerta de $\pm 5\%$ y protección \textit{anti-windup}, así como descripciones genéricas de arquitectura \textit{cloud} que se apartaban del foco estructural pedido por la cátedra.
 
 \newpage
 
@@ -485,7 +485,7 @@ Para la asistencia en la elaboración de este Trabajo Final Integrador se utiliz
       \begin{tabular}{p{0.65\textwidth}c}
         \textbf{Repositorio Oficial del Proyecto en GitHub:} & \\
         \url{https://github.com/GonzaloGarmon/TDLA} & \includegraphics[width=2.5cm]{qr_repo.png} \\
-        {\scriptsize Código fuente (\texttt{simulacion.py}), app (\texttt{app.py}), registros (\texttt{tablero\_control.txt}) y figuras.} & {\tiny Acceso al Repositorio}
+        {\scriptsize Código fuente (\texttt{codigo/simulacion.py}), app Tkinter (\texttt{codigo/app.py}), registros (\texttt{simulacion/tablero\_control.txt}) y figuras.} & {\tiny Acceso al Repositorio}
       \end{tabular}
     }
   }

@@ -312,8 +312,10 @@ El sistema contempla dos perturbaciones de gran rigor físico:
 - *Régimen Permanente:* La variable controlada permanece confinada de manera estable dentro de la banda muerta ($75.0 plus.minus 5.0%$). En régimen ordinario la media se ubica en *74.73%* con un desvío estándar de apenas *1.85%* y un error estacionario medio de *-0.27%*, corroborando la eficacia del término integral.
 - *Régimen Transitorio:* Ante la extinción de un ataque DoS, el sistema experimenta una transición descendente controlada gobernada por la constante de tiempo $tau = 4.0 "s"$: el lazo reduce gradualmente los GHz restituyendo la CPU a la zona de normalidad en un tiempo de recuperación medio de 19 a 21 segundos sin sobrepasos inestables.
 
-== 3.16. Relación entre Señales Analógicas y Digitales / Tiempo de Escaneo
+== 3.16. Relación entre Señales Analógicas y Digitales / Tiempo de Escaneo y Equivalencia Temporal
 El período de muestreo se establece en *$Delta t = 1.0 "segundo"$*. Esta tasa se fundamenta plenamente en la física del proceso: si bien el lazo PLL conmuta frecuencias en microsegundos, la medición representativa del uso de CPU en el kernel demanda una ventana de integración estadística de al menos 500 ms a 1 s para disipar el ruido estocástico de las transiciones de hilos de ejecución. Con $Delta t = 1.0 "s"$ y $tau = 4.0 "s"$, el retenedor de orden cero (ZOH) arroja un factor $a = e^(-1/4) approx 0.7788$, garantizando una discretización numéricamente estable y precisa.
+
+*Equivalencia exacta entre tiempo simulado ($t$) y tiempo físico real:* En toda la modelización y en las herramientas de simulación, cada unidad discreta del índice temporal $t$ equivale estrictamente a *$1.0$ segundo real* de operación del servidor ($t = 60$ corresponde a $1$ minuto real y el ensayo completo de $T_("total") = 300$ representa exactamente $5$ minutos reales). En el aplicativo interactivo de escritorio, el modo nominal *1x (Tiempo Real 1:1)* ejecuta cada ciclo de scan a razón de $1000 "ms"$ de reloj de pared por paso; las opciones de cámara lenta (*0.5x*, $2000 "ms/paso"$) o reproducción acelerada (*2x* a *20x*, hasta $50 "ms/paso"$) modifican únicamente la velocidad visual de trazado sin alterar jamás el paso físico $Delta t = 1.0 "s"$ ni el factor ZOH $a = 0.7788$.
 
 #pagebreak()
 
@@ -438,15 +440,15 @@ Para evaluar la respuesta dinámica transitoria con máxima resolución temporal
   caption: [Detalle de la contingencia térmica ($t = 130$ a $175 "s"$). Nótese la saturación del actuador en el límite de contingencia (2.60 GHz) y la inmediata normalización al cesar el recalentamiento.]
 ) <fig-zoom-throt>
 
-== 4.5. Aplicativo Interactivo en Tiempo Real con Streamlit
-Dando estricto cumplimiento al requerimiento de cátedra de incorporar un programa en lenguaje de alto nivel para verificar en tiempo real la funcionalidad del lazo, se desarrolló el aplicativo `app.py` mediante el framework *Streamlit*.
+== 4.5. Aplicativo Interactivo de Escritorio en Tiempo Real con Tkinter
+Dando estricto cumplimiento al requerimiento de cátedra de incorporar un programa en lenguaje de alto nivel para verificar en tiempo real la funcionalidad del lazo, se desarrolló el aplicativo de escritorio `codigo/app.py` mediante *Tkinter* (biblioteca gráfica estándar de Python) con gráficos embebidos en vivo vía *Matplotlib* (`FigureCanvasTkAgg`).
 
-La interfaz gráfica web permite:
-- *Simulación Continua e Indefinida:* Ejecución sin límite forzado a 300 segundos, permitiendo operar en tiempo real mientras el operador experimenta de forma continuada, con botones de control para iniciar (`▶️`), pausar (`⏸️`) y reiniciar (`🔄`).
-- *Inyección Flexible de Perturbaciones:* Configuración de ataques DoS y fallas térmicas mediante doble modalidad: inyección inmediata manual en vivo (interruptores de acción instantánea) o inyección programada por instante de inicio ($t_("inicio")$) y duración ($Delta t$).
-- *Sintonización en Caliente de Parámetros:* Modificación interactiva del Setpoint (40% a 90%), banda muerta ($\pm 1\%$ a $\pm 10\%$) y ganancias PID ($K_p, K_i, K_d$) con respuesta inmediata de la planta en el siguiente ciclo de scan.
-- *Ventana Deslizante de Gráficos:* Selección de horizonte visual dinámico (últimos 100 s, 200 s, 300 s o historial acumulado completo).
-- *Telemetría y Exportación:* Registro sincrónico segundo a segundo descargable en formatos CSV y TXT para trazabilidad experimental.
+La migración a una arquitectura nativa de escritorio basada en bucle de eventos (`after`) elimina las recargas de página propias de entornos web y brinda control fino de laboratorio sobre la planta:
+- *Sintonización en Caliente sin Reinicio:* La modificación interactiva del Setpoint (40% a 90%), banda muerta ($plus.minus 0%$ a $plus.minus 10%$), ganancias PID ($K_p, K_i, K_d$), límites del actuador DVFS e inyección de perturbaciones se aplica inmediatamente en el siguiente ciclo de scan ($t + 1$) *sin reiniciar jamás la simulación ni borrar el historial*. Cada ajuste en vivo queda registrado en el tablero y marcado verticalmente sobre las curvas para auditar la respuesta transitoria exacta.
+- *Escala Temporal Real Explícita y Control de Reproducción:* La interfaz exhibe en todo momento la relación física *$1 "paso" (Delta t) = 1.0 "segundo real"$* junto al reloj acumulado (`mm:ss`). Permite iniciar/reanudar, pausar en cualquier instante, avanzar paso a paso ($+1 "s"$ real), saltar bloques ($+60 "s"$), reproducir en *Tiempo Real 1:1* (`1x`, $1000 "ms/paso"$), en cámara lenta (`0.5x`) o acelerado (`2x` a `20x`) sin distorsionar la constante de tiempo $tau = 4.0 "s"$.
+- *Inyección Flexible de Perturbaciones:* Soporta tanto inyección manual instantánea en vivo (interruptores para ataques DoS y falla térmica a 95°C) como ventanas programadas ($t_("inicio")$ y duración), configurables sin detener el ensayo.
+- *Múltiples Simulaciones Simultáneas y Comparativas:* Incorpora tres capacidades integradas: (i) pestaña *Comparativa en Vivo (Lazo A vs. Lazo B)*, que ejecuta dos lazos independientes sincronizados segundo a segundo bajo idénticas perturbaciones con tabla de métricas en tiempo real (error medio $|e|$, porcentaje en banda, cantidad de conmutaciones DVFS y potencia cúbica relativa $f^3$) y escenarios prearmados (con vs. sin banda muerta, PID vs. solo proporcional, entre otros); (ii) pestaña *Comparativa de Corridas Guardadas (Snapshots)* para superponer múltiples ensayos completos; y (iii) botón *Nueva Ventana* para abrir instancias independientes en paralelo.
+- *Ventana Deslizante y Exportación:* Horizonte dinámico seleccionable (últimos 100 s, 200 s, 300 s o historial completo), tablero cronológico en vivo y exportación directa a archivos CSV y TXT.
 
 #pagebreak()
 
@@ -491,7 +493,7 @@ La protección térmica se desacopla en una estrategia de control en dos escalon
 En infraestructuras de Industria 4.0, el nodo bajo control funciona como un *Edge Gateway* receptor de flujos de carga masivos provenientes de miles de sensores remotos distribuidos. La capacidad del lazo cerrado para adaptar el reloj de la CPU en milisegundos asegura la absorción de ráfagas estocásticas de datagramas MQTT/CoAP sin saturar los búferes de red del kernel, garantizando una tasa de pérdida de paquetes nula (*Zero Packet Loss*) y el cumplimiento estricto de acuerdos de nivel de servicio (SLA).
 
 == 6.6. Declaración sobre el Uso de Inteligencia Artificial Generativa (IAG)
-Para la asistencia en la elaboración de este Trabajo Final Integrador se utilizaron modelos de Inteligencia Artificial Generativa (*Gemini* y *ChatGPT*) como herramientas de apoyo puntual. Su uso estuvo orientado principalmente a la maquetación del documento en LaTeX/Typst, la revisión de redacción técnica y la aceleración en la codificación de la interfaz gráfica en Streamlit y los scripts de graficación en Python (`matplotlib`). El aporte resultó valioso para agilizar la parte visual y de programación del simulador, permitiendo dedicar mayor tiempo al análisis del lazo de control. Sin embargo, se descartaron varias sugerencias iniciales de la IAG: entre ellas, formulaciones idealizadas que asumían estabilidad incondicional sin contemplar la saturación física del actuador DVFS (topes de $3.60$ GHz y $2.60$ GHz en _throttling_), propuestas de sintonización PID que introducían _chattering_ y debieron recalibrarse manualmente con la banda muerta de $plus.minus 5%$ y protección _anti-windup_, así como descripciones genéricas de arquitectura _cloud_ que se apartaban del foco estructural pedido por la cátedra.
+Para la asistencia en la elaboración de este Trabajo Final Integrador se utilizaron modelos de Inteligencia Artificial Generativa (*Gemini* y *ChatGPT*) como herramientas de apoyo puntual. Su uso estuvo orientado principalmente a la maquetación del documento en LaTeX/Typst, la revisión de redacción técnica y la aceleración en la codificación de la interfaz gráfica de escritorio en Tkinter y los scripts de graficación en Python (`matplotlib`). El aporte resultó valioso para agilizar la parte visual y de programación del simulador, permitiendo dedicar mayor tiempo al análisis del lazo de control. Sin embargo, se descartaron varias sugerencias iniciales de la IAG: entre ellas, formulaciones idealizadas que asumían estabilidad incondicional sin contemplar la saturación física del actuador DVFS (topes de $3.60$ GHz y $2.60$ GHz en _throttling_), propuestas de sintonización PID que introducían _chattering_ y debieron recalibrarse manualmente con la banda muerta de $plus.minus 5%$ y protección _anti-windup_, así como descripciones genéricas de arquitectura _cloud_ que se apartaban del foco estructural pedido por la cátedra.
 
 #pagebreak()
 
@@ -537,7 +539,7 @@ Para la asistencia en la elaboración de este Trabajo Final Integrador se utiliz
           #link("https://github.com/GonzaloGarmon/TDLA")[https://github.com/GonzaloGarmon/TDLA]\
           #v(4pt)
           #text(size: 8.5pt, fill: luma(70))[
-            El repositorio aloja el código fuente completo (`simulacion.py`), el aplicativo web interactivo (`app.py`), el registro temporal completo (`tablero_control.txt`) y las figuras en resolución nativa.
+            El repositorio aloja el código fuente completo (`codigo/simulacion.py`), el aplicativo de escritorio en tiempo real con Tkinter (`codigo/app.py`), el registro temporal completo (`simulacion/tablero_control.txt`) y las figuras en resolución nativa.
           ]
         ],
         [

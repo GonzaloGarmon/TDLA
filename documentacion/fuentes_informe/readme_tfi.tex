@@ -1,5 +1,6 @@
 \documentclass[11pt,a4paper]{article}
 \usepackage{fontspec}
+\usepackage{amsmath}
 \usepackage{booktabs}
 \usepackage{geometry}
 \usepackage{fancyhdr}
@@ -8,7 +9,7 @@
 \usepackage{xcolor}
 \usepackage[colorlinks=true,urlcolor=blue!60!black,linkcolor=black]{hyperref}
 
-\geometry{top=2.3cm,bottom=2.3cm,left=2.5cm,right=2.5cm}
+\geometry{top=2.2cm,bottom=2.2cm,left=2.4cm,right=2.4cm}
 
 \pagestyle{fancy}
 \fancyhf{}
@@ -21,59 +22,60 @@
 \titleformat{\section}
   {\large\bfseries}
   {\thesection.}{0.5em}{}
-  [\vspace{0.18em}{\titlerule[0.7pt]}]
-\titlespacing*{\section}{0pt}{1.2em}{0.6em}
+  [\vspace{0.16em}{\titlerule[0.7pt]}]
+\titlespacing*{\section}{0pt}{1.1em}{0.55em}
 
-\setlength{\parskip}{0.4em}
+\setlength{\parskip}{0.38em}
 \setlength{\parindent}{0pt}
-\setlist[itemize]{topsep=2pt,itemsep=3pt,leftmargin=1.4em}
+\setlist[itemize]{topsep=2pt,itemsep=2.5pt,leftmargin=1.4em}
 
 \begin{document}
 
 % Encabezado del documento
 \begin{center}
   {\large \textbf{UNIVERSIDAD TECNOLÓGICA NACIONAL --- FACULTAD REGIONAL BUENOS AIRES}}\\[0.15cm]
-  {\normalsize Departamento de Ingeniería en Sistemas de Información --- Tecnologías de la Automatización (K-4521)}\\[0.35cm]
-  \rule{\textwidth}{1.2pt}\\[0.45cm]
-  {\Large \textbf{Link al Código y ReadMe --- Trabajo Final Integrador (2026-II)}}\\[0.2cm]
+  {\normalsize Departamento de Ingeniería en Sistemas de Información --- Tecnologías de la Automatización (K-4521)}\\[0.3cm]
+  \rule{\textwidth}{1.2pt}\\[0.4cm]
+  {\Large \textbf{Link al Código y ReadMe --- Trabajo Final Integrador (2026-II)}}\\[0.15cm]
   {\normalsize \textit{Sistema de Control de Lazo Cerrado para Administración de CPU Mediante DVFS}}
 \end{center}
 
-\vspace{0.2cm}
+\vspace{0.15cm}
 \begin{tabular}{@{}p{0.48\textwidth}p{0.48\textwidth}@{}}
   \textbf{Cátedra:} Cátedra Civale (K-4521) & \textbf{Integrantes:} \\
   \textbf{Cuatrimestre:} 2° Cuatrimestre 2026 & Garmon, Gonzalo Gabriel --- Leg. 175.613-8 \\
   \textbf{Fecha de entrega:} 30/11/2026 & Fernandez Cruz, Mateo --- Leg. 209.986-0
 \end{tabular}
-\vspace{0.2cm}
+\vspace{0.15cm}
 
 % ============================================================================
 \section{Enlace al Repositorio Público de Código}
 
-El código fuente completo del simulador, la interfaz interactiva en tiempo real, los archivos de salida de la simulación y la documentación técnica se encuentran alojados en un repositorio público de GitHub con acceso irrestricto:
+El código fuente completo del simulador de escritorio en tiempo real, el script CLI determinístico, los archivos de salida de la simulación y la documentación técnica se encuentran alojados en un repositorio público de GitHub con acceso irrestricto:
 
 \begin{center}
-  \fbox{\parbox{0.92\textwidth}{\centering\vspace{0.2cm}
-    \textbf{Repositorio Oficial del TFI (GitHub):}\\[0.15cm]
+  \fbox{\parbox{0.92\textwidth}{\centering\vspace{0.18cm}
+    \textbf{Repositorio Oficial del TFI (GitHub):}\\[0.12cm]
     \Large\url{https://github.com/GonzaloGarmon/TDLA}
-  \vspace{0.2cm}}}
+  \vspace{0.18cm}}}
 \end{center}
 
 % ============================================================================
 \section{Recursos Necesarios}
 
-Para ejecutar el simulador localmente en cualquier equipo (Windows, macOS o Linux) se requiere:
+Para ejecutar el simulador localmente en cualquier equipo con entorno de escritorio (Windows, macOS o Linux) se requiere:
 
 \begin{itemize}
-  \item \textbf{Python 3.10 o superior} (con gestor de paquetes \texttt{pip}).
+  \item \textbf{Python 3.10 o superior} con gestor de paquetes \texttt{pip} y módulo estándar \texttt{tkinter}.
+  \begin{itemize}
+    \item \textit{Nota:} En Windows y en el instalador oficial de \texttt{python.org}, \texttt{tkinter} viene incluido de fábrica. En macOS con Homebrew se instala con \texttt{brew install python-tk}; en Linux (Debian/Ubuntu) con \texttt{sudo apt-get install python3-tk}.
+  \end{itemize}
   \item \textbf{Git} (opcional, para clonar el repositorio; alternativamente se puede descargar como ZIP desde el navegador).
-  \item \textbf{Navegador web} moderno (Chrome, Firefox, Edge o Safari) para visualizar la interfaz interactiva de Streamlit.
   \item \textbf{Dependencias de Python} (definidas en \texttt{requirements.txt}):
   \begin{itemize}
-    \item \texttt{numpy}: cálculo numérico y discretización del lazo de control PID.
-    \item \texttt{matplotlib}: generación de las curvas de respuesta temporal y perturbaciones.
-    \item \texttt{streamlit}: interfaz gráfica web interactiva en tiempo real.
-    \item \texttt{pandas}: manejo tabular de telemetría y exportación a CSV/TXT.
+    \item \texttt{numpy}: cálculo numérico y discretización ZOH del lazo de control PID.
+    \item \texttt{matplotlib}: generación de curvas temporales embebidas en la interfaz Tkinter.
+    \item \texttt{pandas}: exportación tabular de telemetría a CSV.
   \end{itemize}
 \end{itemize}
 
@@ -95,17 +97,22 @@ pip install -r requirements.txt
 
 \subsection*{3. Ejecución del simulador}
 
-\textbf{Opción A --- Aplicativo Web Interactivo en Tiempo Real (recomendado):}
+\textbf{Opción A --- Aplicativo Interactivo de Escritorio en Tiempo Real (Tkinter --- recomendado):}
 \begin{verbatim}
-streamlit run codigo/app.py
+python codigo/app.py
 \end{verbatim}
-Se abrirá automáticamente el tablero interactivo en \texttt{http://localhost:8501}. Desde allí se puede iniciar/pausar la simulación continua, modificar en vivo el \textit{setpoint}, la banda muerta y las ganancias PID ($K_p, K_i, K_d$), inyectar ataques DoS o fallas térmicas en tiempo real y descargar los registros en CSV/TXT.
+Abre la aplicación nativa de escritorio con tres pestañas y soporte multi-ventana:
+\begin{itemize}
+  \item \textbf{Equivalencia temporal explícita:} cada paso discreto $t \to t+1$ equivale a $\Delta t = 1.0\text{ s}$ real de operación del servidor ($t = 60 \iff 1\text{ min real}$; $t = 300 \iff 5\text{ min reales}$). El modo nominal \textbf{1x (Tiempo Real 1:1)} avanza 1 paso cada $1000\text{ ms}$ reales; los modos \textbf{0.5x} y \textbf{2x--20x} solo ajustan la velocidad visual sin alterar $\Delta t = 1.0\text{ s}$ ni la dinámica ZOH ($a = 0.7788$).
+  \item \textbf{Sintonización en caliente sin reinicio:} cambiar \textit{setpoint}, banda muerta, ganancias PID ($K_p, K_i, K_d$), límites DVFS o inyectar ataques DoS y fallas térmicas \textbf{no reinicia la simulación}; el ajuste aplica inmediatamente en $t+1$ conservando el historial, tanto en marcha como pausado (con avance paso a paso de $+1\text{ s}$).
+  \item \textbf{Comparativas simultáneas:} incluye pestaña \textbf{Comparativa en Vivo (Lazo A vs. Lazo B)} corriendo dos simulaciones en paralelo bajo idénticas perturbaciones con tabla de métricas en tiempo real, pestaña \textbf{Comparativa de Corridas Guardadas (Snapshots)} para superponer múltiples corridas completas, y botón \textbf{Nueva Ventana} para abrir instancias independientes lado a lado.
+\end{itemize}
 
-\textbf{Opción B --- Simulación por Consola (CLI):}
+\textbf{Opción B --- Simulación Determinística por Consola (CLI):}
 \begin{verbatim}
 python codigo/simulacion.py
 \end{verbatim}
-Ejecuta la corrida determinística de 300 segundos, imprime el resumen del lazo y regenera los archivos de salida en la carpeta \texttt{simulacion/}. Para ver la salida paso a paso en vivo en la terminal, ejecutar \texttt{python codigo/simulacion.py --live}. En Windows también puede iniciarse haciendo doble clic en \texttt{codigo/ejecutar\_en\_cmd.bat}.
+Ejecuta la corrida reproducible de 300 segundos (5 minutos reales simulados), imprime el resumen del lazo y regenera los archivos de salida en \texttt{simulacion/}. Para salida en vivo en consola usar \texttt{python codigo/simulacion.py --live}. En Windows también puede lanzarse tanto la interfaz Tkinter como la CLI mediante doble clic en \texttt{codigo/ejecutar\_en\_cmd.bat}.
 
 % ============================================================================
 \section{Estructura del Repositorio}
@@ -117,13 +124,13 @@ Ejecuta la corrida determinística de 300 segundos, imprime el resumen del lazo 
     \toprule
     \textbf{Ruta} & \textbf{Contenido} \\
     \midrule
-    \texttt{codigo/app.py} & Aplicación web interactiva en tiempo real (Streamlit). \\
+    \texttt{codigo/app.py} & Aplicación interactiva de escritorio en tiempo real (Tkinter). \\
     \texttt{codigo/simulacion.py} & Script del simulador CLI (lazo PID + DVFS, logs y gráficos). \\
-    \texttt{codigo/ejecutar\_en\_cmd.bat} & Lanzador rápido del simulador en consola para Windows. \\
+    \texttt{codigo/ejecutar\_en\_cmd.bat} & Lanzador rápido para Windows (permite elegir Tkinter o CLI). \\
     \texttt{simulacion/simulacion\_cpu.png} & Gráfico de alta resolución generado por la simulación. \\
     \texttt{simulacion/tablero\_control.txt} & Registro cronológico segundo a segundo de todas las variables. \\
     \texttt{documentacion/} & Memoria Técnica en PDF, este ReadMe en PDF, consigna y fuentes. \\
-    \texttt{requirements.txt} & Lista de librerías de Python requeridas. \\
+    \texttt{requirements.txt} & Lista de librerías de Python requeridas (\texttt{numpy}, \texttt{matplotlib}, \texttt{pandas}). \\
     \texttt{README.md} & Guía técnica y de ejecución visible en la portada de GitHub. \\
     \bottomrule
   \end{tabular}
