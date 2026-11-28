@@ -13,7 +13,7 @@ import shutil
 AQUI = os.path.dirname(os.path.abspath(__file__))
 RAIZ = os.path.dirname(AQUI)
 TYP_PATH = os.path.join(AQUI, "informe_formal.typ")
-PDF_PATH = os.path.join(RAIZ, "informe_control_cpu_dvfs.pdf")
+PDF_PATH = os.path.join(RAIZ, "k4521 - Garmon G, Fernandez Cruz M - TFI 2026-II.pdf")
 
 def compilar():
     typst_bin = shutil.which("typst") or "/opt/homebrew/bin/typst"

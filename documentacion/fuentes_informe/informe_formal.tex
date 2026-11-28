@@ -15,7 +15,7 @@
 \pagestyle{fancy}
 \fancyhf{}
 \fancyhead[L]{\small Universidad Tecnológica Nacional (FRBA) --- Teoría de Control (K-4521 / K-4011)}
-\fancyhead[R]{\small Prof. Drando. Omar Civale}
+\fancyhead[R]{\small Cátedra Civale}
 \fancyfoot[C]{\thepage}
 \renewcommand{\headrulewidth}{0.5pt}
 
@@ -66,7 +66,7 @@
 % PAUTAS
 % ============================================================================
 \section*{Pautas para el Desarrollo del Trabajo Final}
-\textit{\small (Transcripción textual de la consigna oficial provista por la Cátedra de Tecnologías de Automatización / Teoría de Control --- Prof. Drando. Omar Civale)}
+\textit{\small (Transcripción textual de la consigna oficial provista por la Cátedra de Tecnologías de Automatización / Teoría de Control --- Cátedra Civale)}
 
 \subsection*{1. Objeto de este documento}
 Proporcionar una guía de orientación para el desarrollo del Trabajo de Integración de la materia, en lo concerniente al bloque temático de la Teoría de Control (oportunamente explicitado en sucesivas clases desde el inicio de la cursada). Contiene el propósito, objetivos del trabajo, las pautas a seguir y las recomendaciones correspondientes.
@@ -443,6 +443,9 @@ La protección térmica se desacopla en una estrategia de control en dos escalon
 
 \subsection{Servidor como Edge Gateway para Tráfico Masivo IoT (Zero Packet Loss)}
 En infraestructuras de Industria 4.0, el nodo bajo control funciona como un \textbf{Edge Gateway} receptor de flujos de carga masivos provenientes de miles de sensores remotos distribuidos. La capacidad del lazo cerrado para adaptar el reloj de la CPU en milisegundos asegura la absorción de ráfagas estocásticas de datagramas MQTT/CoAP sin saturar los búferes de red del kernel, garantizando una tasa de pérdida de paquetes nula (\textbf{Zero Packet Loss}) y el cumplimiento estricto de acuerdos de nivel de servicio (SLA).
+
+\subsection{Declaración sobre el Uso de Inteligencia Artificial Generativa (IAG)}
+Para la asistencia en la elaboración de este Trabajo Final Integrador se utilizaron modelos de Inteligencia Artificial Generativa (\textbf{Gemini} y \textbf{ChatGPT}) como herramientas de apoyo puntual. Su uso estuvo orientado principalmente a la maquetación del documento en LaTeX/Typst, la revisión de redacción técnica y la aceleración en la codificación de la interfaz gráfica en Streamlit y los scripts de graficación en Python (\texttt{matplotlib}). El aporte resultó valioso para agilizar la parte visual y de programación del simulador, permitiendo dedicar mayor tiempo al análisis del lazo de control. Sin embargo, se descartaron varias sugerencias iniciales de la IAG: entre ellas, formulaciones idealizadas que asumían estabilidad incondicional sin contemplar la saturación física del actuador DVFS (topes de $3.60\text{ GHz}$ y $2.60\text{ GHz}$ en \textit{throttling}), propuestas de sintonización PID que introducían \textit{chattering} y debieron recalibrarse manualmente con la banda muerta de $\pm 5\%$ y protección \textit{anti-windup}, así como descripciones genéricas de arquitectura \textit{cloud} que se apartaban del foco estructural pedido por la cátedra.
 
 \newpage
 

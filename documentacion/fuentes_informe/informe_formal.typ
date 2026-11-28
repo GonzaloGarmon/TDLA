@@ -13,7 +13,7 @@
       text(size: 8.5pt, fill: luma(80))[
         Universidad Tecnológica Nacional (FRBA) --- Teoría de Control (K-4521)
         #h(1fr)
-        Prof. Drando. Omar Civale
+        Cátedra Civale
       ]
       v(-2pt)
       line(length: 100%, stroke: 0.5pt + luma(160))
@@ -119,7 +119,7 @@
 #set par(leading: 0.52em, justify: true)
 = Pautas para el Desarrollo del Trabajo Final
 #text(size: 8pt, style: "italic")[
-  (Transcripción textual de la consigna oficial provista por la Cátedra de Tecnologías de Automatización / Teoría de Control --- Prof. Drando. Omar Civale)
+  (Transcripción textual de la consigna oficial provista por la Cátedra de Tecnologías de Automatización / Teoría de Control --- Cátedra Civale)
 ]
 
 == 1. Objeto de este documento
@@ -489,6 +489,9 @@ La protección térmica se desacopla en una estrategia de control en dos escalon
 
 == 6.5. Servidor como Edge Gateway para Tráfico Masivo IoT (Zero Packet Loss)
 En infraestructuras de Industria 4.0, el nodo bajo control funciona como un *Edge Gateway* receptor de flujos de carga masivos provenientes de miles de sensores remotos distribuidos. La capacidad del lazo cerrado para adaptar el reloj de la CPU en milisegundos asegura la absorción de ráfagas estocásticas de datagramas MQTT/CoAP sin saturar los búferes de red del kernel, garantizando una tasa de pérdida de paquetes nula (*Zero Packet Loss*) y el cumplimiento estricto de acuerdos de nivel de servicio (SLA).
+
+== 6.6. Declaración sobre el Uso de Inteligencia Artificial Generativa (IAG)
+Para la asistencia en la elaboración de este Trabajo Final Integrador se utilizaron modelos de Inteligencia Artificial Generativa (*Gemini* y *ChatGPT*) como herramientas de apoyo puntual. Su uso estuvo orientado principalmente a la maquetación del documento en LaTeX/Typst, la revisión de redacción técnica y la aceleración en la codificación de la interfaz gráfica en Streamlit y los scripts de graficación en Python (`matplotlib`). El aporte resultó valioso para agilizar la parte visual y de programación del simulador, permitiendo dedicar mayor tiempo al análisis del lazo de control. Sin embargo, se descartaron varias sugerencias iniciales de la IAG: entre ellas, formulaciones idealizadas que asumían estabilidad incondicional sin contemplar la saturación física del actuador DVFS (topes de $3.60$ GHz y $2.60$ GHz en _throttling_), propuestas de sintonización PID que introducían _chattering_ y debieron recalibrarse manualmente con la banda muerta de $plus.minus 5%$ y protección _anti-windup_, así como descripciones genéricas de arquitectura _cloud_ que se apartaban del foco estructural pedido por la cátedra.
 
 #pagebreak()
 
