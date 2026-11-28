@@ -296,20 +296,20 @@ def ejecutar_simulacion(delay: float = 1.0, modo_capturas: bool = False, interac
         elif delay > 0:
             time.sleep(delay)
             
-    # Guardar en archivo
-    with open("tablero_control.txt", "w", encoding="utf-8") as f:
+    # Guardar en archivo dentro de la carpeta simulacion/
+    raiz_repo = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+    dir_sim = os.path.join(raiz_repo, "simulacion")
+    os.makedirs(dir_sim, exist_ok=True)
+    ruta_tablero = os.path.join(dir_sim, "tablero_control.txt")
+    with open(ruta_tablero, "w", encoding="utf-8") as f:
         f.write("\n\n".join(logs_output))
-        
-    if os.path.exists("informe"):
-        with open(os.path.join("informe", "tablero_control.txt"), "w", encoding="utf-8") as f:
-            f.write("\n\n".join(logs_output))
         
     print("\n" + separador)
     print("   SIMULACION COMPLETADA EXITOSAMENTE")
     print(f"   * Error medio absoluto: {np.mean(np.abs(errores_pct)):.2f} %")
     print(f"   * Frecuencia media de trabajo: {np.mean(frecuencia_cpu):.2f} GHz")
     print(f"   * Pico maximo de uso de CPU: {np.max(cpu_usage):.1f} %")
-    print("   * Tablero completo exportado a: 'tablero_control.txt'")
+    print(f"   * Tablero completo exportado a: '{ruta_tablero}'")
     print(separador)
     
     # Gráficos
@@ -374,10 +374,12 @@ def generar_graficos(tiempos, cpu_usage, peticiones, temperatura, frecuencia_cpu
     plt.grid(True, linestyle='--', alpha=0.6)
     
     plt.tight_layout()
-    plt.savefig('simulacion_cpu.png', dpi=300)
-    if os.path.exists("informe"):
-        plt.savefig(os.path.join("informe", "simulacion_cpu.png"), dpi=300)
-    print("\nGrafico de alta resolucion guardado en: 'simulacion_cpu.png'")
+    raiz_repo = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+    dir_sim = os.path.join(raiz_repo, "simulacion")
+    os.makedirs(dir_sim, exist_ok=True)
+    ruta_img = os.path.join(dir_sim, "simulacion_cpu.png")
+    plt.savefig(ruta_img, dpi=300)
+    print(f"\nGrafico de alta resolucion guardado en: '{ruta_img}'")
     try:
         plt.show(block=False)
         plt.pause(1)
