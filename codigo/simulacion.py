@@ -312,8 +312,16 @@ def ejecutar_simulacion(delay: float = 1.0, modo_capturas: bool = False, interac
     print(f"   * Tablero completo exportado a: '{ruta_tablero}'")
     print(separador)
     
-    # Gráficos
-    generar_graficos(tiempos, cpu_usage, peticiones, temperatura, frecuencia_cpu)
+    # Gráficos independientes alineados en el eje temporal (6 señales / 7 gráficos)
+    generar_graficos(
+        tiempos,
+        cpu_usage,
+        peticiones,
+        temperatura,
+        frecuencia_cpu,
+        errores_pct=errores_pct,
+        señal_control=señal_control,
+    )
 
     return {
         "tiempos": tiempos,
@@ -327,65 +335,217 @@ def ejecutar_simulacion(delay: float = 1.0, modo_capturas: bool = False, interac
     }
 
 
-def generar_graficos(tiempos, cpu_usage, peticiones, temperatura, frecuencia_cpu):
-    plt.figure(figsize=(13, 11))
-    
-    # Gráfico 1: Variable Controlada
-    plt.subplot(3, 1, 1)
-    plt.plot(tiempos, cpu_usage, label='% Uso de CPU medido y realimentado', color='#1f77b4', linewidth=1.8)
-    plt.axhline(y=SETPOINT_CPU_PCT, color='red', linestyle='--', linewidth=2.0, label=f'Setpoint ({SETPOINT_CPU_PCT}%)')
-    plt.axhline(y=SETPOINT_CPU_PCT + MARGEN_TOLERANCIA_PCT, color='orange', linestyle=':', label='Banda Sup. Tolerancia (80%)')
-    plt.axhline(y=SETPOINT_CPU_PCT - MARGEN_TOLERANCIA_PCT, color='orange', linestyle=':', label='Banda Inf. Tolerancia (70%)')
-    plt.axhline(y=85.0, color='#d62728', linestyle='-.', alpha=0.8, label='Umbral Crítico de Falla (85%)')
-    plt.axhline(y=100.0, color='black', linestyle='-', linewidth=1.0)
-    plt.title('Variable Controlada: Porcentaje de Uso de CPU (%) con Zonas de Tolerancia', fontsize=12, fontweight='bold')
-    plt.ylabel('% CPU', fontsize=10)
-    plt.ylim(30, 105)
-    plt.legend(loc='upper right', framealpha=0.9)
-    plt.grid(True, linestyle='--', alpha=0.6)
-    
-    # Gráfico 2: Perturbaciones
-    plt.subplot(3, 1, 2)
-    plt.plot(tiempos, peticiones, label='Peticiones de Usuarios (Perturbación Externa DoS)', color='#6f42c1', linewidth=1.5)
-    plt.ylabel('Peticiones / segundo', fontsize=10, color='#6f42c1')
-    plt.tick_params(axis='y', labelcolor='#6f42c1')
-    plt.legend(loc='upper left', framealpha=0.9)
-    
-    ax2 = plt.twinx()
-    ax2.plot(tiempos, temperatura, label='Temperatura de Silicio (Thermal Throttling)', color='#dc3545', linewidth=1.5, alpha=0.85)
-    ax2.axhline(y=LIMITE_TERMICO, color='#721c24', linestyle='--', linewidth=1.5, label='Límite Térmico de Protección (90°C)')
-    ax2.set_ylabel('Temperatura (°C)', fontsize=10, color='#dc3545')
-    ax2.tick_params(axis='y', labelcolor='#dc3545')
-    ax2.set_ylim(30, 110)
-    ax2.legend(loc='upper right', framealpha=0.9)
-    plt.title('Perturbaciones del Sistema: Carga Externa (DoS) e Interna (Temperatura)', fontsize=12, fontweight='bold')
-    plt.grid(True, linestyle='--', alpha=0.4)
-    
-    # Gráfico 3: Actuación
-    plt.subplot(3, 1, 3)
-    plt.step(tiempos, frecuencia_cpu, label='Frecuencia CPU (Actuador DVFS)', color='#28a745', linewidth=2.0, where='post')
-    plt.axhline(y=FREC_MAX, color='#28a745', linestyle=':', label=f'Frecuencia Máx. Turbo ({FREC_MAX} GHz)')
-    plt.axhline(y=FREC_MIN, color='#6c757d', linestyle=':', label=f'Frecuencia Mín. ({FREC_MIN} GHz)')
-    plt.title('Señal de Actuación: Escalado Dinámico de Frecuencia (DVFS)', fontsize=12, fontweight='bold')
-    plt.xlabel('Tiempo (ciclos de scan - segundos)', fontsize=10)
-    plt.ylabel('Frecuencia (GHz)', fontsize=10)
-    plt.ylim(1.0, 4.0)
-    plt.legend(loc='upper right', framealpha=0.9)
-    plt.grid(True, linestyle='--', alpha=0.6)
-    
-    plt.tight_layout()
+def generar_graficos(
+    tiempos,
+    cpu_usage,
+    peticiones,
+    temperatura,
+    frecuencia_cpu,
+    errores_pct=None,
+    señal_control=None,
+):
+    if errores_pct is None:
+        errores_pct = np.asarray(cpu_usage, dtype=float) - SETPOINT_CPU_PCT
+    if señal_control is None:
+        señal_control = np.zeros_like(tiempos, dtype=float)
+
+    setpoint_arr = np.full_like(tiempos, SETPOINT_CPU_PCT, dtype=float)
+    ratios = [0.85, 1.0, 1.0, 1.0, 0.95, 0.95, 1.15]
+    fig, axes = plt.subplots(
+        7, 1, figsize=(13, 16.5), sharex=True, gridspec_kw={"height_ratios": ratios}
+    )
+    ax_ref, ax_err, ax_pid, ax_dvfs, ax_p1, ax_p2, ax_cpu = axes
+
+    # Sombreado alineado de perturbaciones en los 7 gráficos para correlación temporal
+    for ax in axes:
+        ax.axvspan(80, 90, color="#fb923c", alpha=0.16, zorder=0)
+        ax.axvspan(140, 160, color="#ef4444", alpha=0.18, zorder=0)
+        ax.axvspan(200, 210, color="#fb923c", alpha=0.16, zorder=0)
+        ax.grid(True, linestyle="--", alpha=0.45)
+
+    # 1. Referencia / Setpoint (θi)
+    ax_ref.step(
+        tiempos,
+        setpoint_arr,
+        where="post",
+        color="#0f766e",
+        linewidth=2.0,
+        label=f"Setpoint θi ({SETPOINT_CPU_PCT:.0f}% = {SETPOINT_VOLTS:.2f} V)",
+    )
+    ax_ref.set_ylabel("SP (%)", fontsize=9.5)
+    ax_ref.set_ylim(30, 100)
+    ax_ref.set_yticks([40, 60, 75, 90])
+    ax_ref_v = ax_ref.twinx()
+    ax_ref_v.set_ylabel("θi (V)", fontsize=9.5, color="#0f766e")
+    ax_ref_v.set_ylim(1.5, 5.0)
+    ax_ref_v.set_yticks([2.0, 3.0, 3.75, 4.5])
+    ax_ref_v.tick_params(axis="y", labelcolor="#0f766e")
+    ax_ref.legend(loc="upper right", framealpha=0.92, fontsize=8.5)
+    ax_ref.set_title(
+        f"1. Referencia / Setpoint (θi = {SETPOINT_CPU_PCT:.0f}% ≙ {SETPOINT_VOLTS:.2f} V)",
+        loc="left",
+        fontsize=10.5,
+        fontweight="bold",
+    )
+
+    # 2. Error del Lazo e(t) con Banda Muerta
+    ax_err.fill_between(
+        tiempos,
+        -MARGEN_TOLERANCIA_PCT,
+        MARGEN_TOLERANCIA_PCT,
+        color="#fef3c7",
+        alpha=0.75,
+        label=f"Banda Muerta (±{MARGEN_TOLERANCIA_PCT:.1f}%)",
+        zorder=1,
+    )
+    ax_err.axhline(y=MARGEN_TOLERANCIA_PCT, color="#d97706", linestyle="--", linewidth=1.0)
+    ax_err.axhline(y=-MARGEN_TOLERANCIA_PCT, color="#d97706", linestyle="--", linewidth=1.0)
+    ax_err.axhline(y=0.0, color="#64748b", linestyle="-", linewidth=0.9)
+    ax_err.plot(tiempos, errores_pct, color="#1d4ed8", linewidth=1.6, label="Error e(t)", zorder=4)
+    out_mask = np.abs(errores_pct) > MARGEN_TOLERANCIA_PCT
+    if np.any(out_mask):
+        ax_err.scatter(
+            tiempos[out_mask],
+            errores_pct[out_mask],
+            color="#ea580c",
+            s=12,
+            zorder=5,
+            label="Fuera de banda",
+        )
+    err_lim = max(15.0, float(np.max(np.abs(errores_pct))) * 1.22)
+    ax_err.set_ylim(-err_lim, err_lim)
+    ax_err.set_ylabel("Error (%)", fontsize=9.5)
+    ax_err.legend(loc="upper right", ncol=3, framealpha=0.92, fontsize=8.5)
+    ax_err.set_title(
+        "2. Error del Lazo e(t) = y(t) − θi  (Zona de Banda Muerta)",
+        loc="left",
+        fontsize=10.5,
+        fontweight="bold",
+    )
+
+    # 3. Acción de Control PID u(k)
+    ax_pid.axhline(y=0.0, color="#64748b", linestyle="-", linewidth=0.9)
+    ax_pid.step(
+        tiempos,
+        señal_control,
+        where="post",
+        color="#0f172a",
+        linewidth=1.7,
+        label="Salida PID u(k) [ΔGHz]",
+    )
+    ax_pid.set_ylabel("u(k) (GHz)", fontsize=9.5)
+    ax_pid.margins(y=0.22)
+    ax_pid.legend(loc="upper right", framealpha=0.92, fontsize=8.5)
+    ax_pid.set_title(
+        "3. Acción de Control PID: Señal de salida u(k)",
+        loc="left",
+        fontsize=10.5,
+        fontweight="bold",
+    )
+
+    # 4. Actuador DVFS (Frecuencia de Reloj)
+    ax_dvfs.step(
+        tiempos,
+        frecuencia_cpu,
+        where="post",
+        color="#15803d",
+        linewidth=1.9,
+        label="Frecuencia CPU (DVFS)",
+    )
+    ax_dvfs.axhline(y=FREC_MAX, color="#16a34a", linestyle=":", linewidth=1.2, label=f"Máx. Turbo ({FREC_MAX:.2f} GHz)")
+    ax_dvfs.axhline(y=2.60, color="#d97706", linestyle="--", linewidth=1.1, label="Tope PROCHOT# (2.60 GHz)")
+    ax_dvfs.axhline(y=FREC_MIN, color="#64748b", linestyle=":", linewidth=1.2, label=f"Mín. ({FREC_MIN:.2f} GHz)")
+    ax_dvfs.set_ylabel("Frec (GHz)", fontsize=9.5)
+    ax_dvfs.set_ylim(0.8, 4.0)
+    ax_dvfs.legend(loc="lower right", ncol=2, framealpha=0.92, fontsize=8.5)
+    ax_dvfs.set_title(
+        "4. Actuador DVFS — Frecuencia de Reloj (f_CPU)",
+        loc="left",
+        fontsize=10.5,
+        fontweight="bold",
+    )
+
+    # 5a. Perturbación Externa P1: Demanda de Tráfico / DoS
+    ax_p1.plot(tiempos, peticiones, color="#7c3aed", linewidth=1.5, label="Demanda de Tráfico (req/s)")
+    ax_p1.set_ylabel("Req / s", fontsize=9.5, color="#7c3aed")
+    ax_p1.tick_params(axis="y", labelcolor="#7c3aed")
+    ax_p1.set_ylim(max(0.0, float(np.min(peticiones)) * 0.85), float(np.max(peticiones)) * 1.25)
+    ax_p1.legend(loc="upper right", framealpha=0.92, fontsize=8.5)
+    ax_p1.set_title(
+        "5a. Perturbación Externa P₁: Demanda de Tráfico / DoS (req/s)",
+        loc="left",
+        fontsize=10.5,
+        fontweight="bold",
+    )
+
+    # 5b. Perturbación Interna P2: Temperatura de Silicio
+    ax_p2.plot(tiempos, temperatura, color="#e11d48", linewidth=1.5, label="Temperatura Silicio (°C)")
+    ax_p2.axhline(y=LIMITE_TERMICO, color="#881337", linestyle="--", linewidth=1.3, label="Límite PROCHOT# (90°C)")
+    ax_p2.fill_between(
+        tiempos,
+        LIMITE_TERMICO,
+        temperatura,
+        where=temperatura >= LIMITE_TERMICO,
+        interpolate=True,
+        color="#ef4444",
+        alpha=0.30,
+    )
+    ax_p2.set_ylabel("Temp (°C)", fontsize=9.5, color="#e11d48")
+    ax_p2.tick_params(axis="y", labelcolor="#e11d48")
+    ax_p2.set_ylim(30, 114)
+    ax_p2.legend(loc="upper right", ncol=2, framealpha=0.92, fontsize=8.5)
+    ax_p2.set_title(
+        "5b. Perturbación Interna P₂: Temperatura de Silicio (°C)",
+        loc="left",
+        fontsize=10.5,
+        fontweight="bold",
+    )
+
+    # 6. Salida Controlada (% Uso de CPU) y Realimentación f(t) [0–5 V]
+    ax_cpu.plot(tiempos, cpu_usage, color="#1d4ed8", linewidth=1.8, label="% Uso de CPU (ZOH)")
+    ax_cpu.axhline(y=85.0, color="#991b1b", linestyle="-.", linewidth=1.2, label="Umbral Crítico (85% = 4.25 V)")
+    ax_cpu.axhline(y=100.0, color="#64748b", linestyle="-", linewidth=0.9, alpha=0.6, label="Saturación 100% (5.00 V)")
+    ax_cpu.fill_between(
+        tiempos,
+        85.0,
+        cpu_usage,
+        where=cpu_usage >= 85.0,
+        interpolate=True,
+        color="#fca5a5",
+        alpha=0.55,
+        label="Exceso ≥ 85%",
+    )
+    ax_cpu.set_ylabel("% CPU", fontsize=9.5)
+    ax_cpu.set_ylim(0, 115)
+    ax_cpu.set_yticks([0, 25, 50, 75, 85, 100])
+    ax_cpu_v = ax_cpu.twinx()
+    ax_cpu_v.set_ylabel("f(t) [V]", fontsize=9.5, color="#1d4ed8")
+    ax_cpu_v.set_ylim(0.0, 5.75)
+    ax_cpu_v.set_yticks([0.0, 1.25, 2.5, 3.75, 4.25, 5.0])
+    ax_cpu_v.tick_params(axis="y", labelcolor="#1d4ed8")
+    ax_cpu.legend(loc="lower right", ncol=2, framealpha=0.92, fontsize=8.5)
+    ax_cpu.set_title(
+        "6. Salida Controlada (% Uso de CPU) y Realimentación f(t) = H·y(t) [0–5 V]",
+        loc="left",
+        fontsize=10.5,
+        fontweight="bold",
+    )
+    ax_cpu.set_xlabel("Tiempo simulado t [ciclos de scan — segundos reales, Δt = 1.0 s]", fontsize=10)
+    ax_cpu.set_xlim(-2, len(tiempos) + 1)
+
+    fig.tight_layout(pad=1.0, h_pad=0.65)
     raiz_repo = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
     dir_sim = os.path.join(raiz_repo, "simulacion")
     os.makedirs(dir_sim, exist_ok=True)
     ruta_img = os.path.join(dir_sim, "simulacion_cpu.png")
-    plt.savefig(ruta_img, dpi=300)
+    fig.savefig(ruta_img, dpi=200)
     print(f"\nGrafico de alta resolucion guardado en: '{ruta_img}'")
     try:
         plt.show(block=False)
         plt.pause(1)
     except Exception:
         pass
-    plt.close()
+    plt.close(fig)
 
 
 if __name__ == "__main__":
